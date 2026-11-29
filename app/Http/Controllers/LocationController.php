@@ -35,8 +35,8 @@ class LocationController extends Controller
             });
         }
 
-        if ($request->filled('type')) {
-            $query->where('type', $request->type);
+        if ($types = $this->filterValues($request, 'type')) {
+            $query->whereIn('type', $types);
         }
 
         $locations = $query->orderBy('name')->paginate(10)->withQueryString();

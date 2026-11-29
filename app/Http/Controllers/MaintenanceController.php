@@ -124,19 +124,23 @@ class MaintenanceController extends Controller
                   });
             });
         }
-        if ($request->filled('type')) {
-            $maintenancesQuery->where('type', $request->type);
+        if ($types = $this->filterValues($request, 'type')) {
+            $maintenancesQuery->whereIn('type', $types);
         }
-        if ($request->filled('priority')) {
-            $maintenancesQuery->where('priority', $request->priority);
+        if ($priorities = $this->filterValues($request, 'priority')) {
+            $maintenancesQuery->whereIn('priority', $priorities);
         }
-        if ($request->filled('status') && $activeTab === 'logs') {
-            if ($request->status === 'active') {
-                $maintenancesQuery->whereIn('status', ['in_progress', 'scheduled', 'pending']);
-            } elseif ($request->status === 'due_overdue') {
-                $maintenancesQuery->whereRaw('1 = 0');
-            } elseif (!in_array($request->status, ['Monitoring Only', 'Maintenance Due', 'Overdue', 'due'], true)) {
-                $maintenancesQuery->where('status', $request->status);
+        if (($statuses = $this->filterValues($request, 'status')) && $activeTab === 'logs') {
+            $expanded = [];
+            foreach ($statuses as $st) {
+                if ($st === 'active') {
+                    array_push($expanded, 'in_progress', 'scheduled', 'pending');
+                } elseif (!in_array($st, ['due_overdue', 'Monitoring Only', 'Maintenance Due', 'Overdue', 'due'], true)) {
+                    $expanded[] = $st;
+                }
+            }
+            if (!empty($expanded)) {
+                $maintenancesQuery->whereIn('status', array_unique($expanded));
             } else {
                 $maintenancesQuery->whereRaw('1 = 0');
             }
@@ -199,13 +203,16 @@ class MaintenanceController extends Controller
                   });
             });
         }
-        if ($request->filled('result')) {
-            $inspectionsQuery->where('result', $request->result);
+        if ($results = $this->filterValues($request, 'result')) {
+            $inspectionsQuery->whereIn('result', $results);
         }
-        if ($request->filled('inspection_status')) {
-            $inspectionsQuery->where('status', $request->inspection_status);
-        } elseif ($request->filled('status') && $activeTab === 'inspections' && in_array($request->status, ['completed', 'scheduled', 'overdue'], true)) {
-            $inspectionsQuery->where('status', $request->status);
+        if ($inspStatuses = $this->filterValues($request, 'inspection_status')) {
+            $inspectionsQuery->whereIn('status', $inspStatuses);
+        } elseif (($statuses = $this->filterValues($request, 'status')) && $activeTab === 'inspections') {
+            $allowed = array_values(array_intersect($statuses, ['completed', 'scheduled', 'overdue']));
+            if (!empty($allowed)) {
+                $inspectionsQuery->whereIn('status', $allowed);
+            }
         }
         $inspections = $inspectionsQuery->orderBy('id', 'asc')->paginate(10, ['*'], 'inspections_page')->withQueryString();
         $inspectionResults = ['conditional_pass', 'failed', 'passed'];

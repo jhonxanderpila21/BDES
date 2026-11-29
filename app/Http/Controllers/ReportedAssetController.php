@@ -35,14 +35,14 @@ class ReportedAssetController extends Controller
         }
 
         // Filters
-        if ($request->filled('asset_category')) {
-            $query->where('asset_category', $request->asset_category);
+        if ($cats = $this->filterValues($request, 'asset_category')) {
+            $query->whereIn('asset_category', $cats);
         }
-        if ($request->filled('reported_type')) {
-            $query->where('reported_type', $request->reported_type);
+        if ($rTypes = $this->filterValues($request, 'reported_type')) {
+            $query->whereIn('reported_type', $rTypes);
         }
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        if ($statuses = $this->filterValues($request, 'status')) {
+            $query->whereIn('status', $statuses);
         }
 
         // Time / Timeframe Filter

@@ -69,7 +69,7 @@
     </div>
 
     {{-- Unified Search and Filter Bar --}}
-    <x-card class="mb-6">
+    <x-card class="mb-6 overflow-visible">
     <form action="{{ route('operational-requirements.index') }}" method="GET" class="flex flex-col md:flex-row gap-3">
         <div class="flex-1">
             <input 

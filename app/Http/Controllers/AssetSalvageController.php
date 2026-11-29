@@ -28,18 +28,20 @@ class AssetSalvageController extends Controller
         }
 
         // Category filter
-        if ($categoryId = $request->input('category_id')) {
-            $query->where('category_id', $categoryId);
+        if ($categoryIds = $this->filterValues($request, 'category_id')) {
+            $query->whereIn('category_id', $categoryIds);
         }
 
         // Custom vs standard filter
-        if ($salvageType = $request->input('salvage_type')) {
-            if ($salvageType === 'custom') {
-                $query->whereNotNull('salvage_value')->where('salvage_value', '>', 0);
-            } elseif ($salvageType === 'standard') {
-                $query->where(function ($q) {
-                    $q->whereNull('salvage_value')->orWhere('salvage_value', '<=', 0);
-                });
+        if ($salvageTypes = $this->filterValues($request, 'salvage_type')) {
+            if (count($salvageTypes) === 1) {
+                if ($salvageTypes[0] === 'custom') {
+                    $query->whereNotNull('salvage_value')->where('salvage_value', '>', 0);
+                } elseif ($salvageTypes[0] === 'standard') {
+                    $query->where(function ($q) {
+                        $q->whereNull('salvage_value')->orWhere('salvage_value', '<=', 0);
+                    });
+                }
             }
         }
 

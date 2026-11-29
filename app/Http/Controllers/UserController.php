@@ -30,17 +30,21 @@ class UserController extends Controller
             ->whereIn('role', ['maintenance_officer', 'bdrrmc_officer'])
             ->update(['role' => 'inventory_officer']);
 
-        $status = $request->query('status');
+        $statuses = $this->filterValues($request, 'status');
         $query = User::query();
 
-        if ($status === 'archived') {
+        if (in_array('archived', $statuses, true) && count($statuses) === 1) {
             $query->onlyTrashed();
         } else {
-            $query->withoutTrashed();
-            if ($status === 'active') {
-                $query->where('is_active', true);
-            } elseif ($status === 'inactive') {
-                $query->where('is_active', false);
+            if (in_array('archived', $statuses, true)) {
+                $query->withTrashed();
+            } else {
+                $query->withoutTrashed();
+            }
+
+            $activeFilter = array_values(array_intersect($statuses, ['active', 'inactive']));
+            if (count($activeFilter) === 1) {
+                $query->where('is_active', $activeFilter[0] === 'active');
             }
         }
 
@@ -56,12 +60,16 @@ class UserController extends Controller
             });
         }
 
-        if ($request->filled('role')) {
-            if (in_array($request->role, ['inventory_officer', 'maintenance_officer'], true)) {
-                $query->whereIn('role', ['inventory_officer', 'maintenance_officer', 'bdrrmc_officer']);
-            } else {
-                $query->where('role', $request->role);
+        if ($roles = $this->filterValues($request, 'role')) {
+            $expandedRoles = [];
+            foreach ($roles as $r) {
+                if (in_array($r, ['inventory_officer', 'maintenance_officer'], true)) {
+                    $expandedRoles = array_merge($expandedRoles, ['inventory_officer', 'maintenance_officer', 'bdrrmc_officer']);
+                } else {
+                    $expandedRoles[] = $r;
+                }
             }
+            $query->whereIn('role', array_unique($expandedRoles));
         }
 
         $users = $query->orderBy('name', 'asc')->paginate(10)->withQueryString();

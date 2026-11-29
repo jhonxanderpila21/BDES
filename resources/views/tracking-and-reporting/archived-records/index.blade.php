@@ -55,7 +55,7 @@
     </div>
 
     {{-- Search & Filters --}}
-    <x-card>
+    <x-card class="overflow-visible">
         <form method="GET" action="{{ route('archived-records.index') }}" class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
                 {{-- Search Bar --}}

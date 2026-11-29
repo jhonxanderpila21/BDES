@@ -88,7 +88,7 @@
     </div>
 
     {{-- Filter Bar --}}
-    <x-card>
+    <x-card class="overflow-visible">
         <form action="{{ route('financials.depreciation') }}" method="GET" class="p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
             <div>
                 <input
