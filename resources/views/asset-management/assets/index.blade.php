@@ -139,7 +139,7 @@
     {{-- ========================================================================= --}}
     @if($activeTab === 'assets')
         {{-- Filters & Search --}}
-        <x-card class="mb-6">
+        <x-card class="mb-6 overflow-visible">
         <form action="{{ route('assets.index') }}" method="GET" class="flex flex-col md:flex-row flex-wrap gap-3">
             <input type="hidden" name="tab" value="assets">
 

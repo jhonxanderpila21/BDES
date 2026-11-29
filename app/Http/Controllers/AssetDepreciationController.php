@@ -39,13 +39,13 @@ class AssetDepreciationController extends Controller
         }
 
         // Category filter
-        if ($categoryId = $request->input('category_id')) {
-            $query->where('category_id', $categoryId);
+        if ($categoryIds = $this->filterValues($request, 'category_id')) {
+            $query->whereIn('category_id', $categoryIds);
         }
 
         // Status filter
-        if ($status = $request->input('status')) {
-            $query->where('status', $status);
+        if ($statuses = $this->filterValues($request, 'status')) {
+            $query->whereIn('status', $statuses);
         }
 
         $view = $request->input('view', 'purchase_cost');

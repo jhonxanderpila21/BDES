@@ -27,8 +27,8 @@ class AssetHistoryController extends Controller
         // Scoping: Non-admin users (except staff) are strictly scoped to their own account's audit logs
         if (!$canViewAllLogs) {
             $query->where('user_id', $currentUser->id);
-        } elseif ($request->filled('user_id')) {
-            $query->where('user_id', $request->user_id);
+        } elseif ($userIds = $this->filterValues($request, 'user_id')) {
+            $query->whereIn('user_id', $userIds);
         }
 
         if ($request->input('filter') === 'active_actors' && $canViewAllLogs) {
@@ -52,16 +52,13 @@ class AssetHistoryController extends Controller
             });
         }
 
-        if ($request->filled('event')) {
-            $query->where('event', $request->event);
+        if ($events = $this->filterValues($request, 'event')) {
+            $query->whereIn('event', $events);
         }
 
-        if ($request->filled('auditable_type')) {
-            $type = $request->auditable_type;
-            if (!str_contains($type, '\\')) {
-                $type = 'App\\Models\\' . $type;
-            }
-            $query->where('auditable_type', $type);
+        if ($types = $this->filterValues($request, 'auditable_type')) {
+            $mappedTypes = array_map(fn ($t) => str_contains($t, '\\') ? $t : 'App\\Models\\' . $t, $types);
+            $query->whereIn('auditable_type', $mappedTypes);
         }
 
         if ($request->filled('date_from')) {

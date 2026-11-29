@@ -185,14 +185,22 @@ class ExpenseLedgerService
     {
         // 1. Type / Category Filter
         if (!empty($filters['category']) && $filters['category'] !== 'all') {
-            $target = strtolower($filters['category']);
-            $items = $items->filter(function ($item) use ($target) {
-                if ($target === 'supplies_and_parts') {
-                    return in_array(strtolower($item->type), ['operational_requirement', 'component_part'], true);
-                }
+            $rawCats = is_array($filters['category']) ? $filters['category'] : [$filters['category']];
+            $targets = array_values(array_filter(array_map(fn ($c) => strtolower(trim((string) $c)), $rawCats), fn ($c) => $c !== '' && $c !== 'all'));
 
-                return strtolower($item->type) === $target || strtolower($item->category_label) === $target;
-            });
+            if (!empty($targets)) {
+                $items = $items->filter(function ($item) use ($targets) {
+                    foreach ($targets as $target) {
+                        if ($target === 'supplies_and_parts' && in_array(strtolower($item->type), ['operational_requirement', 'component_part'], true)) {
+                            return true;
+                        }
+                        if (strtolower($item->type) === $target || strtolower($item->category_label) === $target) {
+                            return true;
+                        }
+                    }
+                    return false;
+                });
+            }
         }
 
         // 2. Search Filter

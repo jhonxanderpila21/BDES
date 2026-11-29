@@ -60,11 +60,14 @@ class DashboardController extends Controller
                 ->get(),
         ];
 
-        // Real Activity Trail from Audit Logs
-        $recentAuditLogs = AuditLog::with(['user', 'auditable'])
-            ->latest('id')
-            ->take(6)
-            ->get();
+        // Real Activity Trail from Audit Logs (scoped for Inventory & Maintenance role)
+        $currentUser = auth()->user();
+        $canViewAllLogs = $currentUser && ($currentUser->isAdmin() || $currentUser->isViewer() || $currentUser->hasRole('viewer', 'staff'));
+        $auditQuery = AuditLog::with(['user', 'auditable'])->latest('id');
+        if (!$canViewAllLogs && $currentUser) {
+            $auditQuery->where('user_id', $currentUser->id);
+        }
+        $recentAuditLogs = $auditQuery->take(6)->get();
 
         // Upcoming inspections
         $upcomingInspections = Inspection::with('asset')

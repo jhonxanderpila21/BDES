@@ -40,26 +40,35 @@ class AssetSalvageController extends Controller
         }
 
         // Category filter
-        if ($categoryId = $request->input('category_id')) {
-            $query->where('category_id', $categoryId);
+        if ($categoryIds = $this->filterValues($request, 'category_id')) {
+            $query->whereIn('category_id', $categoryIds);
         }
 
         // Custom vs standard vs fully depreciated filter
-        if ($salvageType = $request->input('salvage_type')) {
-            if ($salvageType === 'custom') {
-                $query->whereNotNull('salvage_value')->where('salvage_value', '>', 0);
-            } elseif ($salvageType === 'standard') {
-                $query->where(function ($q) {
-                    $q->whereNull('salvage_value')->orWhere('salvage_value', '<=', 0);
-                });
-            } elseif ($salvageType === 'fully_depreciated') {
-                $fullyDepreciatedIds = Asset::whereNotNull('acquisition_cost')
+        if ($salvageTypes = $this->filterValues($request, 'salvage_type')) {
+            $fullyDepreciatedIds = in_array('fully_depreciated', $salvageTypes, true)
+                ? Asset::whereNotNull('acquisition_cost')
                     ->where('acquisition_cost', '>=', $threshold)
                     ->get()
                     ->filter(fn ($a) => $a->current_book_value <= $a->calculated_salvage_value)
-                    ->pluck('id');
-                $query->whereIn('id', $fullyDepreciatedIds);
-            }
+                    ->pluck('id')
+                : collect();
+
+            $query->where(function ($q) use ($salvageTypes, $fullyDepreciatedIds) {
+                foreach ($salvageTypes as $salvageType) {
+                    if ($salvageType === 'custom') {
+                        $q->orWhere(function ($sq) {
+                            $sq->whereNotNull('salvage_value')->where('salvage_value', '>', 0);
+                        });
+                    } elseif ($salvageType === 'standard') {
+                        $q->orWhere(function ($sq) {
+                            $sq->whereNull('salvage_value')->orWhere('salvage_value', '<=', 0);
+                        });
+                    } elseif ($salvageType === 'fully_depreciated') {
+                        $q->orWhereIn('id', $fullyDepreciatedIds);
+                    }
+                }
+            });
         }
 
         $assets = $query->orderBy('name')->paginate(15)->withQueryString();

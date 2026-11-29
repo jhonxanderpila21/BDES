@@ -169,14 +169,14 @@
                     </a>
 
                     @if($isAdmin || $isInventory || $isViewer)
-                        {{-- Asset Components & Parts (Attachments & Accessories) --}}
+                        {{-- Asset Components --}}
                         <a
                             href="{{ route('attachments.index') }}"
-                            title="Components & Parts"
-                            class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md transition-colors text-xs font-medium {{ $linkClass($isActive('attachments.*') || $isActive('asset-accessories.*') || $isActive('accessories.*')) }}"
+                            title="Components"
+                            class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md transition-colors text-xs font-medium {{ $linkClass($isActive('attachments.*')) }}"
                         >
-                            <i class="fas fa-puzzle-piece w-4 text-center {{ $iconClass($isActive('attachments.*') || $isActive('asset-accessories.*') || $isActive('accessories.*')) }}"></i>
-                            <span>Components & Parts</span>
+                            <i class="fas fa-puzzle-piece w-4 text-center {{ $iconClass($isActive('attachments.*')) }}"></i>
+                            <span>Components</span>
                         </a>
 
                         {{-- Operational Requirements & Supplies --}}

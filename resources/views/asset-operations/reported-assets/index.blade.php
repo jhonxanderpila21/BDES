@@ -62,7 +62,7 @@
     </div>
 
     {{-- Unified Filters & Search Bar --}}
-    <x-card class="mb-6">
+    <x-card class="mb-6 overflow-visible">
     <form action="{{ route('reported-assets.index') }}" method="GET" class="flex flex-wrap items-center gap-3">
         @if(request('status'))
             <input type="hidden" name="status" value="{{ request('status') }}">

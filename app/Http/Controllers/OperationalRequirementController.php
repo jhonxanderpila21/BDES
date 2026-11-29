@@ -38,18 +38,22 @@ class OperationalRequirementController extends Controller
             });
         }
 
-        if ($request->filled('asset_type_id') && ($activeTab === 'all' || $activeTab === 'requirements')) {
-            $reqQuery->where('asset_type_id', $request->asset_type_id);
+        if (($assetTypeIds = $this->filterValues($request, 'asset_type_id')) && ($activeTab === 'all' || $activeTab === 'requirements')) {
+            $reqQuery->whereIn('asset_type_id', $assetTypeIds);
         }
 
-        if ($request->filled('status') && ($activeTab === 'all' || $activeTab === 'requirements')) {
-            if ($request->status === 'out_of_stock') {
-                $reqQuery->where('current_level', '<=', 0);
-            } elseif ($request->status === 'low') {
-                $reqQuery->whereColumn('current_level', '<=', 'minimum_level');
-            } elseif ($request->status === 'adequate') {
-                $reqQuery->whereColumn('current_level', '>', 'minimum_level');
-            }
+        if (($statuses = $this->filterValues($request, 'status')) && ($activeTab === 'all' || $activeTab === 'requirements')) {
+            $reqQuery->where(function ($q) use ($statuses) {
+                foreach ($statuses as $st) {
+                    if ($st === 'out_of_stock') {
+                        $q->orWhere('current_level', '<=', 0);
+                    } elseif ($st === 'low') {
+                        $q->orWhereColumn('current_level', '<=', 'minimum_level');
+                    } elseif ($st === 'adequate') {
+                        $q->orWhereColumn('current_level', '>', 'minimum_level');
+                    }
+                }
+            });
         } elseif ($request->boolean('low') && ($activeTab === 'all' || $activeTab === 'requirements')) {
             $reqQuery->whereColumn('current_level', '<=', 'minimum_level');
         }
@@ -72,22 +76,26 @@ class OperationalRequirementController extends Controller
             });
         }
 
-        if ($request->filled('asset_type') && ($activeTab === 'all' || $activeTab === 'needs')) {
-            $needsQuery->where('asset_type', $request->asset_type);
+        if (($needTypes = $this->filterValues($request, 'asset_type')) && ($activeTab === 'all' || $activeTab === 'needs')) {
+            $needsQuery->whereIn('asset_type', $needTypes);
         }
 
-        if ($request->filled('unit') && ($activeTab === 'all' || $activeTab === 'needs')) {
-            $needsQuery->where('unit', $request->unit);
+        if (($units = $this->filterValues($request, 'unit')) && ($activeTab === 'all' || $activeTab === 'needs')) {
+            $needsQuery->whereIn('unit', $units);
         }
 
-        if ($request->filled('status') && ($activeTab === 'all' || $activeTab === 'needs')) {
-            if ($request->status === 'out_of_stock') {
-                $needsQuery->where('current_level', '<=', 0);
-            } elseif ($request->status === 'attention' || $request->status === 'low') {
-                $needsQuery->whereIn('status', ['Requires Maintenance', 'Under Maintenance']);
-            } else {
-                $needsQuery->where('status', $request->status);
-            }
+        if (($statuses = $this->filterValues($request, 'status')) && ($activeTab === 'all' || $activeTab === 'needs')) {
+            $needsQuery->where(function ($q) use ($statuses) {
+                foreach ($statuses as $st) {
+                    if ($st === 'out_of_stock') {
+                        $q->orWhere('current_level', '<=', 0);
+                    } elseif ($st === 'attention' || $st === 'low') {
+                        $q->orWhereIn('status', ['Requires Maintenance', 'Under Maintenance']);
+                    } else {
+                        $q->orWhere('status', $st);
+                    }
+                }
+            });
         } elseif ($request->boolean('low') && ($activeTab === 'all' || $activeTab === 'needs')) {
             $needsQuery->whereIn('status', ['Requires Maintenance', 'Under Maintenance']);
         }
