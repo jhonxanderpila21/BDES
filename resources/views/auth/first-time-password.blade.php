@@ -30,10 +30,21 @@
                 placeholder="Enter new strong password"
                 class="w-full px-3.5 py-2.5 bg-white border border-gray-300 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
             />
-            <p class="mt-1 text-[11px] text-gray-500">
-                Must be at least 8 characters and include uppercase, lowercase, and numbers.
-            </p>
-            <x-input-error :messages="$errors->get('password')" class="mt-1.5 text-xs text-red-600" />
+
+            @php
+                $otherPasswordErrors = collect($errors->get('password'))->reject(function ($msg) {
+                    $lower = strtolower((string) $msg);
+                    return str_contains($lower, 'at least 8 characters')
+                        || str_contains($lower, 'uppercase')
+                        || str_contains($lower, 'lowercase')
+                        || str_contains($lower, 'one number')
+                        || str_contains($lower, 'one letter');
+                })->values()->all();
+            @endphp
+
+            <x-password-checklist input-id="password" :errors="$errors->get('password')" />
+
+            <x-input-error :messages="$otherPasswordErrors" class="mt-1.5 text-xs text-red-600" />
         </div>
 
         <!-- Confirm New Password -->
