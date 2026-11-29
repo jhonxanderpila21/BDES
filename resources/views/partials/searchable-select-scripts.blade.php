@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const api = enhancedSelects.get(select);
         if (api) api.refresh();
     }
+    window.refreshSearchableSelect = refreshSearchableSelect;
 
     function enhanceSelect(select) {
         if (enhancedSelects.has(select)) return;
@@ -173,6 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         function closePanel() {
+            searchInput.value = '';
             if (!isOpen) return;
             isOpen = false;
             panel.classList.add('hidden');
@@ -324,17 +326,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
     setupCrossFiltering();
 
-    // Re-sync searchable selects whenever any modal opens
+    // Re-sync searchable selects whenever any modal opens or closes
     if (typeof window.openModal === 'function') {
         const origOpenModal = window.openModal;
         window.openModal = function (name) {
             origOpenModal(name);
-            const modal = document.getElementById(name);
+            const modal = document.getElementById(name) || document.querySelector(`[data-modal-name="${name}"]`);
             if (modal) {
                 modal.querySelectorAll('select').forEach((sel) => refreshSearchableSelect(sel));
             }
         };
     }
+
+    window.addEventListener('modal:closed', (e) => {
+        const name = e.detail;
+        if (!name) return;
+        const modal = document.getElementById(name) || document.querySelector(`[data-modal-name="${name}"]`);
+        if (modal) {
+            modal.querySelectorAll('.bdes-searchable-select').forEach((el) => {
+                if (el._closePanel) el._closePanel();
+            });
+            modal.querySelectorAll('select').forEach((sel) => refreshSearchableSelect(sel));
+        }
+    });
 });
 </script>
 

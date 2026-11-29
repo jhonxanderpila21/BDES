@@ -1875,6 +1875,7 @@
                 edit: [],
                 complete: []
             };
+            window.partsState = partsState;
 
             function onPartSelectChange(prefix) {
                 const select = document.getElementById(prefix + '_part_select');
@@ -2013,6 +2014,7 @@
                     costTarget.value = subtotal.toFixed(2);
                 }
             }
+            window.renderPartsTable = renderPartsTable;
 
             function openViewScheduleModal(schedule) {
                 document.getElementById('view_sched_asset_name').textContent = (schedule.asset && schedule.asset.name) ? schedule.asset.name : 'Unknown';

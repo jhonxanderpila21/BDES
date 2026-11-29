@@ -728,13 +728,13 @@
 
     {{-- MODAL: UPLOAD DIGITAL DOCUMENT --}}
     @if(!$isReadOnlyStaff && auth()->user()?->can('uploadDocument', $asset))
-    <div x-show="showUploadModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-        <div @click.away="showUploadModal = false" class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+    <div x-show="showUploadModal" x-cloak data-alpine-modal="showUploadModal" @keydown.escape.window="if (showUploadModal) { showUploadModal = false; window.resetModalForm($el); }" class="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
+        <div @click.away="if (showUploadModal) { showUploadModal = false; window.resetModalForm($el); }" class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-gray-100 pb-3">
                 <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
                     <i class="fas fa-file-arrow-up text-indigo-600"></i> Upload Asset Document
                 </h3>
-                <button @click="showUploadModal = false" class="text-gray-400 hover:text-gray-600">
+                <button type="button" @click="showUploadModal = false; window.resetModalForm($el)" title="Close" aria-label="Close modal" class="text-gray-400 hover:text-gray-600">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
@@ -750,7 +750,7 @@
                     <div>
                         <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Document Type *</label>
                         <select name="document_type" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
-                            <option value="manual">User / Service Manual</option>
+                            <option value="manual" selected>User / Service Manual</option>
                             <option value="warranty">Warranty Certificate</option>
                             <option value="registration">Vehicle / Unit Registration</option>
                             <option value="certificate">Inspection Certificate</option>
@@ -777,7 +777,7 @@
                 </div>
 
                 <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
-                    <button type="button" @click="showUploadModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-xl text-xs">
+                    <button type="button" @click="showUploadModal = false; window.resetModalForm($el)" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-xl text-xs">
                         Cancel
                     </button>
                     <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs shadow-sm">
@@ -791,13 +791,13 @@
 
     {{-- MODAL: DECOMMISSION / RETIRE ASSET --}}
     @if(auth()->user()?->isAdmin())
-        <div x-show="showRetireModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-            <div @click.away="showRetireModal = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div x-show="showRetireModal" x-cloak data-alpine-modal="showRetireModal" @keydown.escape.window="if (showRetireModal) { showRetireModal = false; window.resetModalForm($el); }" class="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
+            <div @click.away="if (showRetireModal) { showRetireModal = false; window.resetModalForm($el); }" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
                 <div class="flex items-center justify-between border-b border-gray-100 pb-3">
                     <h3 class="text-lg font-bold text-rose-700 flex items-center gap-2">
                         <i class="fas fa-ban"></i> Decommission / Retire Asset
                     </h3>
-                    <button @click="showRetireModal = false" class="text-gray-400 hover:text-gray-600">
+                    <button type="button" @click="showRetireModal = false; window.resetModalForm($el)" title="Close" aria-label="Close modal" class="text-gray-400 hover:text-gray-600">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
@@ -814,7 +814,7 @@
                     </div>
 
                     <div class="flex justify-end gap-2 pt-3 border-t border-gray-100">
-                        <button type="button" @click="showRetireModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-xl text-xs">
+                        <button type="button" @click="showRetireModal = false; window.resetModalForm($el)" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-xl text-xs">
                             Cancel
                         </button>
                         <button type="submit" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs shadow-sm">
