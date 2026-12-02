@@ -125,8 +125,8 @@ class ReportController extends Controller
     {
         return match ($type) {
             'inventory' => Asset::with(['category', 'type', 'location'])
-                ->when($request->filled('category_id'), fn($q) => $q->where('category_id', $request->category_id))
-                ->when($request->filled('status'), fn($q) => $q->where('status', $request->status))
+                ->when($cats = $this->filterValues($request, 'category_id'), fn($q) => $q->whereIn('category_id', $cats))
+                ->when($statuses = $this->filterValues($request, 'status'), fn($q) => $q->whereIn('status', $statuses))
                 ->orderBy('name')
                 ->paginate($limit)->withQueryString(),
 

@@ -300,7 +300,7 @@
 
     function saveDraftAndOpenCategoryModal() {
         saveDraftBeforeRedirect();
-        window.closeModal('add-asset-modal');
+        window.closeModal('add-asset-modal', { skipReset: true });
         if (typeof openAddCategoryModal === 'function') {
             openAddCategoryModal();
         }
@@ -308,7 +308,7 @@
 
     function saveDraftAndOpenTypeModal() {
         saveDraftBeforeRedirect();
-        window.closeModal('add-asset-modal');
+        window.closeModal('add-asset-modal', { skipReset: true });
         if (typeof openAddTypeModal === 'function') {
             openAddTypeModal();
         }

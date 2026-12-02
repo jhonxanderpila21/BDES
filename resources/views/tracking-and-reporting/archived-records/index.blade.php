@@ -55,7 +55,7 @@
     </div>
 
     {{-- Search & Filters --}}
-    <x-card>
+    <x-card class="overflow-visible">
         <form method="GET" action="{{ route('archived-records.index') }}" class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
                 {{-- Search Bar --}}
@@ -279,7 +279,7 @@
                         <p id="view_modal_subtitle" class="text-xs text-gray-500">Source Module Information</p>
                     </div>
                 </div>
-                <button type="button" onclick="window.closeModal('archive-view-modal')" class="text-gray-400 hover:text-gray-600 p-1">
+                <button type="button" onclick="window.closeModal('archive-view-modal')" title="Close" aria-label="Close modal" class="text-gray-400 hover:text-gray-600 p-1">
                     <i class="fas fa-times text-base"></i>
                 </button>
             </div>

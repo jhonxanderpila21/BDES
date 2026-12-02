@@ -30,7 +30,7 @@
     </x-page-header>
 
     {{-- Filters --}}
-    <x-card class="mb-6">
+    <x-card class="mb-6 overflow-visible">
     <div class="flex flex-col sm:flex-row gap-4">
         <div class="flex-1">
             <form action="{{ route('users.index') }}" method="GET">
@@ -425,6 +425,12 @@
                 validateAddUserUniqueness();
                 window.openModal('add-user-modal');
             }
+
+            window.addEventListener('modal:closed', function(e) {
+                if (e.detail === 'add-user-modal') {
+                    usernameManuallyChanged = false;
+                }
+            });
 
             addUsernameInput?.addEventListener('input', function() {
                 usernameManuallyChanged = this.value.trim().length > 0;

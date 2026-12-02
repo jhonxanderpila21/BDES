@@ -60,11 +60,17 @@ class DashboardController extends Controller
                 ->get(),
         ];
 
-        // Real Activity Trail from Audit Logs
+        // Real Activity Trail from Audit Logs:
+        // Administrators view complete audit history; Maintenance/Inventory & Barangay Staff view permitted equipment operational activities only.
+        $currentUser = auth()->user();
         $recentAuditLogs = AuditLog::with(['user', 'auditable'])
+            ->visibleTo($currentUser)
             ->latest('id')
+            ->take(20)
+            ->get()
+            ->filter(fn (AuditLog $log) => $log->isVisibleTo($currentUser))
             ->take(6)
-            ->get();
+            ->values();
 
         // Upcoming inspections
         $upcomingInspections = Inspection::with('asset')

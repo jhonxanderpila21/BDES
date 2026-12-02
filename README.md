@@ -46,6 +46,49 @@ All test accounts are automatically seeded with password: **`password`**
 
 ---
 
+## 📐 Depreciation Value & Salvage Value Formulas
+
+All calculations on the **Depreciation Value** (`/financials/depreciation`) and **Salvage Value Records** (`/financials/salvage`) pages are computed in `App\Services\PhilippineAccountingStandardService` and `App\Models\Asset`.
+
+### 1. Capitalization Threshold (₱20,000.00)
+- **Capitalized PPE:** `Acquisition Cost >= ₱20,000.00` — subject to straight-line depreciation and salvage value.
+- **Semi-Expendable Property:** `0 < Acquisition Cost < ₱20,000.00` — non-depreciable (`Salvage Value = ₱0.00`, `Annual Depreciation = ₱0.00`, `Accumulated Depreciation = ₱0.00`, `Current Book Value = Acquisition Cost`).
+
+### 2. Salvage Value Records Formula
+- **Standard 10% Rule (Default):**
+  $$\text{Salvage Value} = \text{round}(\text{Acquisition Cost} \times 0.10,\ 2)$$
+- **Custom Appraised Value (when `salvage_value > 0`):**
+  $$\text{Salvage Value} = \text{round}(\min(\text{Custom Salvage Value},\ \text{Acquisition Cost}),\ 2)$$
+- **Semi-Expendable (`< ₱20,000.00`):**
+  $$\text{Salvage Value} = ₱0.00$$
+
+### 3. Straight-Line Depreciation Value Formulas
+- **Depreciable Amount:**
+  $$\text{Depreciable Amount} = \max(0,\ \text{round}(\text{Acquisition Cost} - \text{Salvage Value},\ 2))$$
+- **Annual Depreciation:**
+  $$\text{Annual Depreciation} = \text{round}\left(\frac{\text{Depreciable Amount}}{\text{Useful Life (Years)}},\ 2\right)$$
+- **Monthly Depreciation:**
+  $$\text{Monthly Depreciation} = \text{round}\left(\frac{\text{Annual Depreciation}}{12},\ 2\right)$$
+- **Accumulated Depreciation:**
+  $$\text{Capped Age} = \min(\text{Useful Life},\ \text{Asset Age in Years})$$
+  $$\text{Accumulated Depreciation} = \min(\text{Depreciable Amount},\ \text{round}(\text{Capped Age} \times \text{Annual Depreciation},\ 2))$$
+- **Current Book Value (Net Worth):**
+  $$\text{Current Book Value} = \text{Acquisition Cost} - \text{Accumulated Depreciation}$$
+  *(Floored at Salvage Value once fully depreciated.)*
+
+### 4. Default Useful Life Schedule
+| Asset Category / Type | Useful Life |
+| :--- | :--- |
+| **Transportation** (Vehicles, Ambulances, Fire Trucks) | 7 Years |
+| **Emergency Equipment** (Generators, Pumps, Heavy Power) | 7 Years |
+| **Rescue Equipment** (Boats, Chainsaws, Cutters) | 5 Years |
+| **Communication Devices** (Two-Way Radios, Repeaters) | 5 Years |
+| **Medical Supplies** (AEDs, Monitors) | 5 Years |
+| **Information Technology** (Laptops, Servers, CCTV) | 5 Years |
+| **Default PPE** | 5 Years |
+
+---
+
 ## ⚙️ Quick Start Installation (Zero-Configuration Onboarding)
 
 For anyone pulling or cloning this repository on a new computer:

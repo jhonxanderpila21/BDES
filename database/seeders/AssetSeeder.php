@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Asset;
+use App\Models\AssetType;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -13,6 +14,8 @@ class AssetSeeder extends Seeder
      */
     public function run(): void
     {
+        $hoseType = AssetType::where('name', 'Fire Hose & Fittings')->value('id') ?? 1;
+
         $assets = [
             [
                 'code' => 'FE-001',

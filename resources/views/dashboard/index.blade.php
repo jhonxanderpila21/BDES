@@ -8,11 +8,16 @@
     {{-- Executive Header --}}
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-[#E5E7EB] shadow-sm">
         <div>
+            @php
+                $isInvMaint = auth()->check() && auth()->user()->hasRole('inventory_officer', 'maintenance_officer', 'bdrrmc_officer') && !auth()->user()->isAdmin();
+            @endphp
             <h1 class="text-2xl sm:text-3xl font-bold text-[#003366] flex items-center gap-3">
                 <i class="fas fa-shield-halved text-[#003366]"></i>
-                Barangay Disaster Asset Dashboard
+                {{ $isInvMaint ? 'Inventory & Maintenance Dashboard' : 'Barangay Disaster Asset Dashboard' }}
             </h1>
-            <p class="text-[#6B7280] text-sm mt-1">Real-time inventory readiness, field deployments, and operational integrity monitoring.</p>
+            <p class="text-[#6B7280] text-sm mt-1">
+                {{ $isInvMaint ? 'Equipment readiness, field deployments, repairs, and preventive maintenance.' : 'Real-time inventory readiness, field deployments, and operational integrity monitoring.' }}
+            </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -358,13 +363,20 @@
     </div>
 
     {{-- Real Immutable Audit Activity Trail --}}
+    @php
+        $isAdminDashboard = auth()->check() && auth()->user()->isAdmin();
+        $visibleRecentLogs = collect($recentAuditLogs ?? [])->filter(fn ($log) => $log->isVisibleTo(auth()->user()));
+    @endphp
     <x-card>
         <div class="p-5 border-b border-[#E5E7EB] flex items-center justify-between">
             <div>
                 <h2 class="text-base font-bold text-[#1F2937] flex items-center gap-2">
-                    <i class="fas fa-timeline text-[#2563EB]"></i> Recent Operational Audit Activities
+                    <i class="fas fa-timeline text-[#2563EB]"></i>
+                    Recent Operational Audit Activities
                 </h2>
-                <p class="text-xs text-[#6B7280]">Live, tamper-evident log of system operations and asset movements.</p>
+                <p class="text-xs text-[#6B7280]">
+                    {{ $isAdminDashboard ? 'Live, tamper-evident log of system operations and asset movements.' : 'Recent equipment deployments, returns, maintenance, inspections, and status updates.' }}
+                </p>
             </div>
             <a href="{{ route('asset-history.index') }}" class="text-xs text-[#2563EB] hover:underline font-semibold">View Full History</a>
         </div>
@@ -380,7 +392,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-[#E5E7EB]">
-                    @forelse($recentAuditLogs as $log)
+                    @forelse($visibleRecentLogs as $log)
                         <tr class="hover:bg-[#FAFAF9] transition-colors">
                             <td class="px-5 py-3 font-mono text-[#6B7280] whitespace-nowrap">
                                 {{ $log->created_at->format('M d, H:i') }}

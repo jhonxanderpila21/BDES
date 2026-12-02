@@ -75,20 +75,20 @@ class AssetController extends Controller
                   ->orWhere('manufacturer', 'like', "%{$search}%");
             });
         }
-        if ($request->filled('category_id')) {
-            $assetsQuery->where('category_id', $request->category_id);
+        if ($vals = $this->filterValues($request, 'category_id')) {
+            $assetsQuery->whereIn('category_id', $vals);
         }
-        if ($request->filled('type_id')) {
-            $assetsQuery->where('type_id', $request->type_id);
+        if ($vals = $this->filterValues($request, 'type_id')) {
+            $assetsQuery->whereIn('type_id', $vals);
         }
-        if ($request->filled('location_id')) {
-            $assetsQuery->where('location_id', $request->location_id);
+        if ($vals = $this->filterValues($request, 'location_id')) {
+            $assetsQuery->whereIn('location_id', $vals);
         }
-        if ($request->filled('condition')) {
-            $assetsQuery->where('condition', $request->condition);
+        if ($vals = $this->filterValues($request, 'condition')) {
+            $assetsQuery->whereIn('condition', $vals);
         }
-        if ($request->filled('status') && $activeTab === 'assets') {
-            $assetsQuery->where('status', $request->status);
+        if (($vals = $this->filterValues($request, 'status')) && $activeTab === 'assets') {
+            $assetsQuery->whereIn('status', $vals);
         }
 
         // Sorting

@@ -75,7 +75,7 @@
     </div>
 
     {{-- Filter Bar --}}
-    <x-card>
+    <x-card class="overflow-visible">
         <form action="{{ route('financials.salvage') }}" method="GET" class="p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
             <div>
                 <input
@@ -208,15 +208,17 @@
     <div
         x-show="editModal"
         x-cloak
+        data-alpine-modal="salvage-edit-modal"
+        @keydown.escape.window="if (editModal) { editModal = false; selectedAsset = {}; window.resetModalForm($el); }"
         class="fixed inset-0 z-50 overflow-y-auto bg-black bg-opacity-50 flex items-center justify-center p-4"
         x-transition
     >
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4" @click.outside="editModal = false">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4" @click.outside="if (editModal) { editModal = false; selectedAsset = {}; window.resetModalForm($el); }">
             <div class="flex items-center justify-between border-b border-gray-200 pb-3">
                 <h3 class="text-base font-bold text-gray-900">
                     Edit Salvage Value
                 </h3>
-                <button @click="editModal = false" class="text-gray-400 hover:text-gray-600">
+                <button type="button" @click="editModal = false; selectedAsset = {}; window.resetModalForm($el)" title="Close" aria-label="Close modal" class="text-gray-400 hover:text-gray-600">
                     <i class="fas fa-xmark text-lg"></i>
                 </button>
             </div>
@@ -261,7 +263,7 @@
                 <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-200">
                     <button
                         type="button"
-                        @click="editModal = false"
+                        @click="editModal = false; selectedAsset = {}; window.resetModalForm($el)"
                         class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm font-medium transition"
                     >
                         Cancel

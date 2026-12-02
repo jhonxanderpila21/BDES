@@ -143,113 +143,59 @@
 
             {{-- Search & Filters for Merged Maintenance Logs --}}
             <x-card class="mb-6 overflow-visible rounded-2xl">
-            <div class="flex flex-col lg:flex-row lg:items-center gap-3">
+            <form action="{{ route('maintenance.index') }}" method="GET" id="searchLogForm" class="flex flex-col lg:flex-row lg:items-center gap-3">
+                <input type="hidden" name="tab" value="logs">
                 <div class="flex-1 min-w-[220px]">
-                    <form action="{{ route('maintenance.index') }}" method="GET" id="searchLogForm">
-                        <input type="hidden" name="tab" value="logs">
-                        @if(request('record_type'))<input type="hidden" name="record_type" value="{{ request('record_type') }}">@endif
-                        @if(request('type'))<input type="hidden" name="type" value="{{ request('type') }}">@endif
-                        @if(request('priority'))<input type="hidden" name="priority" value="{{ request('priority') }}">@endif
-                        @if(request('status'))<input type="hidden" name="status" value="{{ request('status') }}">@endif
-                        <x-search-bar name="search" value="{{ request('search') }}" placeholder="Search work orders, schedules, tasks, technician, or asset..." />
-                    </form>
+                    <x-search-bar name="search" value="{{ request('search') }}" placeholder="Search work orders, schedules, tasks, technician, or asset..." />
                 </div>
 
-                {{-- Record Type Filter (Requirement 2) --}}
-                <div x-data="{ open: false }" class="relative shrink-0">
-                    @php
-                        $currentRecordType = request('record_type', 'all');
-                        $recordTypeLabels = [
-                            'all'         => 'All Records',
-                            'work_orders' => 'Work Orders (WO)',
-                            'schedules'   => 'Schedules (SCHED)',
-                        ];
-                    @endphp
-                    <button type="button" @click="open = !open" class="flex items-center justify-between gap-2 px-4 py-2 text-sm font-medium border rounded-xl transition-colors whitespace-nowrap {{ $currentRecordType !== 'all' ? 'bg-indigo-50 border-indigo-300 text-indigo-700' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50' }}">
-                        <span>{{ $recordTypeLabels[$currentRecordType] ?? 'Record Type' }}</span>
-                        <i class="fas fa-chevron-down text-xs"></i>
-                    </button>
-                    <div x-show="open" @click.away="open = false" x-cloak class="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-gray-200 z-50 py-1">
-                        <a href="{{ route('maintenance.index', array_merge(request()->except('record_type', 'logs_page'), ['tab' => 'logs', 'record_type' => 'all'])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ $currentRecordType === 'all' ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">All Records</a>
-                        <a href="{{ route('maintenance.index', array_merge(request()->except('record_type', 'logs_page'), ['tab' => 'logs', 'record_type' => 'schedules'])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ $currentRecordType === 'schedules' ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">
-                            <i class="fas fa-calendar-check text-purple-500 mr-1.5"></i>Maintenance Schedules (SCHED)
-                        </a>
-                        <a href="{{ route('maintenance.index', array_merge(request()->except('record_type', 'logs_page'), ['tab' => 'logs', 'record_type' => 'work_orders'])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ $currentRecordType === 'work_orders' ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">
-                            <i class="fas fa-tools text-blue-500 mr-1.5"></i>Work Orders (WO)
-                        </a>
-                    </div>
-                </div>
+                {{-- Record Type Filter --}}
+                @php
+                    $currentRecordType = request('record_type', 'all');
+                @endphp
+                <select name="record_type" data-single-filter onchange="this.form.submit()" class="px-3.5 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="all" {{ $currentRecordType === 'all' ? 'selected' : '' }}>All Records</option>
+                    <option value="work_orders" {{ $currentRecordType === 'work_orders' ? 'selected' : '' }}>Work Orders (WO)</option>
+                    <option value="schedules" {{ $currentRecordType === 'schedules' ? 'selected' : '' }}>Schedules (SCHED)</option>
+                </select>
 
-                {{-- Type Filter --}}
-                <div x-data="{ open: false }" class="relative shrink-0">
-                    <button type="button" @click="open = !open" class="flex items-center justify-between gap-2 px-4 py-2 text-sm font-medium border rounded-xl transition-colors whitespace-nowrap {{ request('type') ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50' }}">
-                        <span>{{ request('type') ? ucfirst(request('type')) : 'Maintenance Type' }}</span>
-                        <i class="fas fa-chevron-down text-xs"></i>
-                    </button>
-                    <div x-show="open" @click.away="open = false" x-cloak class="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-gray-200 z-50 py-1">
-                        <a href="{{ route('maintenance.index', array_merge(request()->except('type', 'logs_page'), ['tab' => 'logs'])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ !request('type') ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">All Types</a>
-                        @foreach($maintenanceTypes as $t)
-                            <a href="{{ route('maintenance.index', array_merge(request()->except('logs_page'), ['tab' => 'logs', 'type' => $t])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ request('type') === $t ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">{{ ucfirst($t) }}</a>
-                        @endforeach
-                    </div>
-                </div>
+                {{-- Type Filter (Checklist) --}}
+                <select name="type" class="px-3.5 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">All Types</option>
+                    @foreach($maintenanceTypes as $t)
+                        <option value="{{ $t }}" {{ request('type') === $t ? 'selected' : '' }}>{{ ucfirst($t) }}</option>
+                    @endforeach
+                </select>
 
-                {{-- Priority Filter --}}
-                <div x-data="{ open: false }" class="relative shrink-0">
-                    <button type="button" @click="open = !open" class="flex items-center justify-between gap-2 px-4 py-2 text-sm font-medium border rounded-xl transition-colors whitespace-nowrap {{ request('priority') ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50' }}">
-                        <span>{{ request('priority') ? ucfirst(request('priority')) : 'Priority' }}</span>
-                        <i class="fas fa-chevron-down text-xs"></i>
-                    </button>
-                    <div x-show="open" @click.away="open = false" x-cloak class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-200 z-50 py-1">
-                        <a href="{{ route('maintenance.index', array_merge(request()->except('priority', 'logs_page'), ['tab' => 'logs'])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ !request('priority') ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">All Priorities</a>
-                        @foreach($priorityLevels as $lvl)
-                            <a href="{{ route('maintenance.index', array_merge(request()->except('logs_page'), ['tab' => 'logs', 'priority' => $lvl])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ request('priority') === $lvl ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">{{ ucfirst($lvl) }}</a>
-                        @endforeach
-                    </div>
-                </div>
+                {{-- Priority Filter (Checklist) --}}
+                <select name="priority" class="px-3.5 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">All Priorities</option>
+                    @foreach($priorityLevels as $lvl)
+                        <option value="{{ $lvl }}" {{ request('priority') === $lvl ? 'selected' : '' }}>{{ ucfirst($lvl) }}</option>
+                    @endforeach
+                </select>
 
-                {{-- Status Filter --}}
-                <div x-data="{ open: false }" class="relative shrink-0">
-                    @php
-                        $currentStatus = request('status');
-                        $statusLabels = [
-                            'active'           => 'Active Orders',
-                            'due_overdue'      => 'Due / Overdue',
-                            'pending'          => 'Pending',
-                            'scheduled'        => 'Scheduled',
-                            'in_progress'      => 'In Progress',
-                            'completed'        => 'Completed',
-                            'Monitoring Only'  => 'Monitoring Only',
-                            'Maintenance Due'  => 'Maintenance Due',
-                            'Overdue'          => 'Overdue',
-                        ];
-                    @endphp
-                    <button type="button" @click="open = !open" class="flex items-center justify-between gap-2 px-4 py-2 text-sm font-medium border rounded-xl transition-colors whitespace-nowrap {{ $currentStatus ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50' }}">
-                        <span>{{ $currentStatus ? ($statusLabels[$currentStatus] ?? ucfirst(str_replace('_', ' ', $currentStatus))) : 'Status' }}</span>
-                        <i class="fas fa-chevron-down text-xs"></i>
-                    </button>
-                    <div x-show="open" @click.away="open = false" x-cloak class="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-gray-200 z-50 py-1">
-                        <a href="{{ route('maintenance.index', array_merge(request()->except('status', 'logs_page'), ['tab' => 'logs'])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ !$currentStatus ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">All Statuses</a>
-                        <div class="border-t border-gray-100 my-1"></div>
-                        <div class="px-4 py-1 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Work Order Statuses</div>
-                        @foreach($maintenanceStatuses as $st)
-                            <a href="{{ route('maintenance.index', array_merge(request()->except('logs_page'), ['tab' => 'logs', 'status' => $st])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ $currentStatus === $st ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">{{ ucfirst(str_replace('_', ' ', $st)) }}</a>
-                        @endforeach
-                        <div class="border-t border-gray-100 my-1"></div>
-                        <div class="px-4 py-1 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Schedule Statuses</div>
-                        <a href="{{ route('maintenance.index', array_merge(request()->except('logs_page'), ['tab' => 'logs', 'status' => 'due_overdue'])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ $currentStatus === 'due_overdue' ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">Due / Overdue</a>
-                        @foreach($scheduleStatuses as $s)
-                            <a href="{{ route('maintenance.index', array_merge(request()->except('logs_page'), ['tab' => 'logs', 'status' => $s])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ $currentStatus === $s ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">{{ $s }}</a>
-                        @endforeach
-                    </div>
-                </div>
+                {{-- Status Filter (Checklist) --}}
+                @php
+                    $currentStatus = request('status');
+                @endphp
+                <select name="status" class="px-3.5 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">All Statuses</option>
+                    @foreach($maintenanceStatuses as $st)
+                        <option value="{{ $st }}" {{ $currentStatus === $st ? 'selected' : '' }}>{{ ucfirst(str_replace('_', ' ', $st)) }}</option>
+                    @endforeach
+                    <option value="due_overdue" {{ $currentStatus === 'due_overdue' ? 'selected' : '' }}>Due / Overdue</option>
+                    @foreach($scheduleStatuses as $s)
+                        <option value="{{ $s }}" {{ $currentStatus === $s ? 'selected' : '' }}>{{ $s }}</option>
+                    @endforeach
+                </select>
 
                 @if(request()->hasAny(['search', 'record_type', 'type', 'priority', 'status']))
                     <a href="{{ route('maintenance.index', ['tab' => 'logs']) }}" class="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap shrink-0">
                         Reset
                     </a>
                 @endif
-            </div>
+            </form>
             </x-card>
 
             {{-- Merged Maintenance Table --}}
@@ -533,48 +479,35 @@
 
                 {{-- Search & Filters for Inspections --}}
                 <x-card class="mb-6 overflow-visible rounded-2xl">
-                <div class="flex flex-col sm:flex-row gap-4">
-                    <div class="flex-1">
-                        <form action="{{ route('maintenance.index') }}" method="GET" id="searchInspectionForm">
-                            <input type="hidden" name="tab" value="inspections">
-                            @if(request('result'))<input type="hidden" name="result" value="{{ request('result') }}">@endif
-                            @if(request('inspection_status'))<input type="hidden" name="inspection_status" value="{{ request('inspection_status') }}">@endif
-                            @if(request('status') && !in_array(request('status'), ['due_overdue', 'Monitoring Only', 'Maintenance Due', 'Overdue'], true))<input type="hidden" name="status" value="{{ request('status') }}">@endif
-                            <x-search-bar name="search" value="{{ request('search') }}" placeholder="Search inspections by inspector, findings, or asset..." />
-                        </form>
+                <form action="{{ route('maintenance.index') }}" method="GET" id="searchInspectionForm" class="flex flex-col lg:flex-row lg:items-center gap-3">
+                    <input type="hidden" name="tab" value="inspections">
+                    <div class="flex-1 min-w-[220px]">
+                        <x-search-bar name="search" value="{{ request('search') }}" placeholder="Search inspections by inspector, findings, or asset..." />
                     </div>
 
-                    {{-- Result Filter --}}
-                    <div x-data="{ open: false }" class="relative">
-                        <button @click="open = !open" class="flex items-center gap-2 px-4 py-2 border rounded-lg transition-colors {{ request('result') ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-white border-gray-300 hover:bg-gray-50' }}">
-                            <span>{{ request('result') ? ucfirst(str_replace('_', ' ', request('result'))) : 'Result' }}</span>
-                            <i class="fas fa-chevron-down text-xs"></i>
-                        </button>
-                        <div x-show="open" @click.away="open = false" x-cloak class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50 py-1">
-                            <a href="{{ route('maintenance.index', array_merge(request()->except('result', 'inspections_page'), ['tab' => 'inspections'])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ !request('result') ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">All Results</a>
-                            @foreach($inspectionResults as $res)
-                                <a href="{{ route('maintenance.index', array_merge(request()->except('inspections_page'), ['tab' => 'inspections', 'result' => $res])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ request('result') === $res ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">{{ ucfirst(str_replace('_', ' ', $res)) }}</a>
-                            @endforeach
-                        </div>
-                    </div>
+                    <select name="result" class="px-3.5 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">All Results</option>
+                        @foreach($inspectionResults as $res)
+                            <option value="{{ $res }}" {{ request('result') === $res ? 'selected' : '' }}>{{ ucfirst(str_replace('_', ' ', $res)) }}</option>
+                        @endforeach
+                    </select>
 
-                    {{-- Status Filter --}}
-                    <div x-data="{ open: false }" class="relative">
-                        @php
-                            $inspStatusVal = request('inspection_status') ?? ((request('status') && !in_array(request('status'), ['due_overdue', 'Monitoring Only', 'Maintenance Due', 'Overdue'], true)) ? request('status') : null);
-                        @endphp
-                        <button @click="open = !open" class="flex items-center gap-2 px-4 py-2 border rounded-lg transition-colors {{ $inspStatusVal ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-white border-gray-300 hover:bg-gray-50' }}">
-                            <span>{{ $inspStatusVal ? ucfirst($inspStatusVal) : 'Status' }}</span>
-                            <i class="fas fa-chevron-down text-xs"></i>
-                        </button>
-                        <div x-show="open" @click.away="open = false" x-cloak class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50 py-1">
-                            <a href="{{ route('maintenance.index', array_merge(request()->except('inspection_status', 'status', 'inspections_page'), ['tab' => 'inspections'])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ !$inspStatusVal ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">All Statuses</a>
-                            @foreach($inspectionStatuses as $st)
-                                <a href="{{ route('maintenance.index', array_merge(request()->except('inspection_status', 'status', 'inspections_page'), ['tab' => 'inspections', 'inspection_status' => $st])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ $inspStatusVal === $st ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">{{ ucfirst($st) }}</a>
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
+                    @php
+                        $inspStatusVal = request('inspection_status') ?? ((request('status') && !in_array(request('status'), ['due_overdue', 'Monitoring Only', 'Maintenance Due', 'Overdue'], true)) ? request('status') : null);
+                    @endphp
+                    <select name="inspection_status" class="px-3.5 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">All Statuses</option>
+                        @foreach($inspectionStatuses as $st)
+                            <option value="{{ $st }}" {{ $inspStatusVal === $st ? 'selected' : '' }}>{{ ucfirst($st) }}</option>
+                        @endforeach
+                    </select>
+
+                    @if(request()->hasAny(['search', 'result', 'inspection_status', 'status']))
+                        <a href="{{ route('maintenance.index', ['tab' => 'inspections']) }}" class="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap shrink-0">
+                            Reset
+                        </a>
+                    @endif
+                </form>
                 </x-card>
 
                 {{-- Inspections Table --}}
@@ -1875,6 +1808,7 @@
                 edit: [],
                 complete: []
             };
+            window.partsState = partsState;
 
             function onPartSelectChange(prefix) {
                 const select = document.getElementById(prefix + '_part_select');
@@ -2013,6 +1947,7 @@
                     costTarget.value = subtotal.toFixed(2);
                 }
             }
+            window.renderPartsTable = renderPartsTable;
 
             function openViewScheduleModal(schedule) {
                 document.getElementById('view_sched_asset_name').textContent = (schedule.asset && schedule.asset.name) ? schedule.asset.name : 'Unknown';

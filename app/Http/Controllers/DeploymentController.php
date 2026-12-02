@@ -50,8 +50,11 @@ class DeploymentController extends Controller
         }
 
         // Filter by Status
-        if ($request->filled('status') && in_array($request->status, ['active', 'pending_return', 'returned'])) {
-            $query->where('status', $request->status);
+        if ($statuses = $this->filterValues($request, 'status')) {
+            $allowed = array_values(array_intersect($statuses, ['active', 'pending_return', 'returned']));
+            if (!empty($allowed)) {
+                $query->whereIn('status', $allowed);
+            }
         }
 
         $deployments = $query->orderBy('id', 'asc')->paginate(10)->withQueryString();

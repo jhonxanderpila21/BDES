@@ -71,38 +71,24 @@
 
     {{-- Filters & Search --}}
     <x-card class="mb-6 overflow-visible rounded-2xl">
-    <div class="flex flex-col sm:flex-row gap-4">
-        <div class="flex-1">
-            <form action="{{ route('deployment.index') }}" method="GET" id="searchForm">
-                @if(request('status'))
-                    <input type="hidden" name="status" value="{{ request('status') }}">
-                @endif
+        <form action="{{ route('deployment.index') }}" method="GET" id="searchForm" class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div class="flex-1">
                 <x-search-bar name="search" value="{{ request('search') }}" placeholder="Search by asset name, code, destination, team, or returnee..." />
-            </form>
-        </div>
-
-        {{-- Status Filter Dropdown --}}
-        <div x-data="{ open: false }" class="relative">
-            <button @click="open = !open" class="flex items-center gap-2 px-4 py-2 border rounded-lg transition-colors {{ request('status') ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-white border-gray-300 hover:bg-gray-50' }}">
-                <span>{{ request('status') ? ucfirst(str_replace('_', ' ', request('status'))) : 'All Statuses' }}</span>
-                <i class="fas fa-chevron-down text-xs ml-1"></i>
-            </button>
-            <div x-show="open" @click.away="open = false" x-cloak class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50 py-1">
-                <a href="{{ route('deployment.index', array_merge(request()->except('status', 'page'))) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ !request('status') ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">
-                    All Statuses
-                </a>
-                <a href="{{ route('deployment.index', array_merge(request()->except('page'), ['status' => 'active'])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ request('status') === 'active' ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">
-                    Active
-                </a>
-                <a href="{{ route('deployment.index', array_merge(request()->except('page'), ['status' => 'pending_return'])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ request('status') === 'pending_return' ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">
-                    Pending Return
-                </a>
-                <a href="{{ route('deployment.index', array_merge(request()->except('page'), ['status' => 'returned'])) }}" class="block px-4 py-2 text-sm hover:bg-gray-50 {{ request('status') === 'returned' ? 'text-blue-600 font-semibold' : 'text-gray-700' }}">
-                    Returned
-                </a>
             </div>
-        </div>
-    </div>
+
+            <select name="status" class="px-3.5 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">All Statuses</option>
+                <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option>
+                <option value="pending_return" {{ request('status') === 'pending_return' ? 'selected' : '' }}>Pending Return</option>
+                <option value="returned" {{ request('status') === 'returned' ? 'selected' : '' }}>Returned</option>
+            </select>
+
+            @if(request()->hasAny(['search', 'status']))
+                <a href="{{ route('deployment.index') }}" class="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap">
+                    Reset
+                </a>
+            @endif
+        </form>
     </x-card>
 
     {{-- Deployment Table --}}
