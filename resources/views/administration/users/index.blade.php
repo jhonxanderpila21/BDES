@@ -426,6 +426,12 @@
                 window.openModal('add-user-modal');
             }
 
+            window.addEventListener('modal:closed', function(e) {
+                if (e.detail === 'add-user-modal') {
+                    usernameManuallyChanged = false;
+                }
+            });
+
             addUsernameInput?.addEventListener('input', function() {
                 usernameManuallyChanged = this.value.trim().length > 0;
                 if (!usernameManuallyChanged) {

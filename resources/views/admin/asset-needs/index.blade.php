@@ -197,7 +197,7 @@
 
             <div class="flex gap-3 mt-6">
                 <x-button variant="primary" type="submit" class="flex-1">Create Asset Need</x-button>
-                <x-button variant="secondary" type="button" @click="ModalStore['add-asset-need-modal'] = false" class="flex-1">Cancel</x-button>
+                <x-button variant="secondary" type="button" onclick="window.closeModal('add-asset-need-modal')" class="flex-1">Cancel</x-button>
             </div>
         </form>
     </x-modal>
@@ -247,7 +247,7 @@
 
             <div class="flex gap-3 mt-6">
                 <x-button variant="primary" type="submit" class="flex-1">Update Asset Need</x-button>
-                <x-button variant="secondary" type="button" @click="ModalStore['edit-asset-need-modal'] = false" class="flex-1">Cancel</x-button>
+                <x-button variant="secondary" type="button" onclick="window.closeModal('edit-asset-need-modal')" class="flex-1">Cancel</x-button>
             </div>
         </form>
     </x-modal>
@@ -279,7 +279,7 @@
                 <x-button variant="primary" type="submit" class="flex-1">
                     <i class="fas fa-fill-drip mr-2"></i> Replenish
                 </x-button>
-                <x-button variant="secondary" type="button" @click="ModalStore['replenish-modal'] = false" class="flex-1">Cancel</x-button>
+                <x-button variant="secondary" type="button" onclick="window.closeModal('replenish-modal')" class="flex-1">Cancel</x-button>
             </div>
         </form>
     </x-modal>

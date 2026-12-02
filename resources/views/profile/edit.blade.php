@@ -287,40 +287,52 @@
                         @endif
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {{-- New Password --}}
-                        <div>
-                            <label for="update_password_password" class="block text-xs font-semibold text-gray-700 uppercase mb-1">
-                                New Password <span class="text-red-500">*</span>
-                            </label>
-                            <input
-                                id="update_password_password"
-                                name="password"
-                                type="password"
-                                autocomplete="new-password"
-                                class="w-full px-3.5 py-2 text-sm border @if($errors->updatePassword->has('password')) border-red-300 ring-1 ring-red-300 @else border-gray-300 @endif rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                            >
-                            @if($errors->updatePassword->has('password'))
-                                <p class="text-xs text-red-600 mt-1">{{ $errors->updatePassword->first('password') }}</p>
-                            @endif
-                        </div>
+                    {{-- New Password --}}
+                    <div>
+                        <label for="update_password_password" class="block text-xs font-semibold text-gray-700 uppercase mb-1">
+                            New Password <span class="text-red-500">*</span>
+                        </label>
+                        <input
+                            id="update_password_password"
+                            name="password"
+                            type="password"
+                            autocomplete="new-password"
+                            class="w-full px-3.5 py-2 text-sm border @if($errors->updatePassword->has('password')) border-red-300 ring-1 ring-red-300 @else border-gray-300 @endif rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        >
 
-                        {{-- Confirm Password --}}
-                        <div>
-                            <label for="update_password_password_confirmation" class="block text-xs font-semibold text-gray-700 uppercase mb-1">
-                                Confirm New Password <span class="text-red-500">*</span>
-                            </label>
-                            <input
-                                id="update_password_password_confirmation"
-                                name="password_confirmation"
-                                type="password"
-                                autocomplete="new-password"
-                                class="w-full px-3.5 py-2 text-sm border @if($errors->updatePassword->has('password_confirmation')) border-red-300 ring-1 ring-red-300 @else border-gray-300 @endif rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                            >
-                            @if($errors->updatePassword->has('password_confirmation'))
-                                <p class="text-xs text-red-600 mt-1">{{ $errors->updatePassword->first('password_confirmation') }}</p>
-                            @endif
-                        </div>
+                        @php
+                            $otherUpdatePasswordErrors = collect($errors->updatePassword->get('password'))->reject(function ($msg) {
+                                $lower = strtolower((string) $msg);
+                                return str_contains($lower, 'at least 8 characters')
+                                    || str_contains($lower, 'uppercase')
+                                    || str_contains($lower, 'lowercase')
+                                    || str_contains($lower, 'one number')
+                                    || str_contains($lower, 'one letter');
+                            })->values()->all();
+                        @endphp
+
+                        <x-password-checklist input-id="update_password_password" :errors="$errors->updatePassword->get('password')" />
+
+                        @foreach($otherUpdatePasswordErrors as $errMsg)
+                            <p class="text-xs text-red-600 mt-1.5">{{ $errMsg }}</p>
+                        @endforeach
+                    </div>
+
+                    {{-- Confirm Password --}}
+                    <div>
+                        <label for="update_password_password_confirmation" class="block text-xs font-semibold text-gray-700 uppercase mb-1">
+                            Confirm New Password <span class="text-red-500">*</span>
+                        </label>
+                        <input
+                            id="update_password_password_confirmation"
+                            name="password_confirmation"
+                            type="password"
+                            autocomplete="new-password"
+                            class="w-full px-3.5 py-2 text-sm border @if($errors->updatePassword->has('password_confirmation')) border-red-300 ring-1 ring-red-300 @else border-gray-300 @endif rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        >
+                        @if($errors->updatePassword->has('password_confirmation'))
+                            <p class="text-xs text-red-600 mt-1">{{ $errors->updatePassword->first('password_confirmation') }}</p>
+                        @endif
                     </div>
 
                     <div class="flex items-center justify-end pt-3 border-t border-gray-100">
