@@ -18,21 +18,20 @@ class AssetHistoryController extends Controller
         $isAdmin = $currentUser && $currentUser->isAdmin();
         $isViewer = $currentUser && ($currentUser->isViewer() || $currentUser->hasRole('viewer', 'staff'));
 
-        // Staff members and Administrators can view all system audit logs.
-        // Other non-admin operational roles remain scoped to their own account.
-        $canViewAllLogs = $isAdmin || $isViewer;
+        // Administrators view the complete system audit history.
+        // Maintenance/Inventory Personnel and Barangay Staff view permitted equipment operational activities only.
+        $query = AuditLog::with(['user', 'auditable'])
+            ->visibleTo($currentUser)
+            ->latest('id');
 
-        $query = AuditLog::with(['user', 'auditable'])->latest('id');
-
-        // Scoping: Non-admin users (except staff) are strictly scoped to their own account's audit logs
-        if (!$canViewAllLogs) {
-            $query->where('user_id', $currentUser->id);
-        } elseif ($userIds = $this->filterValues($request, 'user_id')) {
+        if ($userIds = $this->filterValues($request, 'user_id')) {
             $query->whereIn('user_id', $userIds);
         }
 
-        if ($request->input('filter') === 'active_actors' && $canViewAllLogs) {
-            $latestIdsPerActor = AuditLog::whereNotNull('user_id')
+        if ($request->input('filter') === 'active_actors') {
+            $latestIdsPerActor = AuditLog::query()
+                ->visibleTo($currentUser)
+                ->whereNotNull('user_id')
                 ->selectRaw('MAX(id) as max_id')
                 ->groupBy('user_id')
                 ->pluck('max_id');
@@ -53,7 +52,19 @@ class AssetHistoryController extends Controller
         }
 
         if ($events = $this->filterValues($request, 'event')) {
-            $query->whereIn('event', $events);
+            if (!$isAdmin) {
+                $events = array_values(array_diff(
+                    array_map('strtolower', $events),
+                    AuditLog::RESTRICTED_EVENTS
+                ));
+                if (empty($events)) {
+                    $query->whereRaw('1 = 0');
+                } else {
+                    $query->whereIn('event', $events);
+                }
+            } else {
+                $query->whereIn('event', $events);
+            }
         }
 
         if ($types = $this->filterValues($request, 'auditable_type')) {
@@ -71,20 +82,22 @@ class AssetHistoryController extends Controller
 
         $logs = $query->paginate(20)->withQueryString();
 
-        // Metrics: Scoped appropriately to account or system
-        $metricsBase = AuditLog::query();
-        if (!$canViewAllLogs) {
-            $metricsBase->where('user_id', $currentUser->id);
-        }
+        // Metrics reflect only records visible to the current user's role
+        $metricsBase = AuditLog::query()->visibleTo($currentUser);
 
         $metrics = [
             'total_logs'     => (clone $metricsBase)->count(),
             'today_logs'     => (clone $metricsBase)->whereDate('created_at', today())->count(),
             'status_changes' => (clone $metricsBase)->where('event', 'status_changed')->count(),
-            'active_actors'  => $canViewAllLogs ? AuditLog::distinct('user_id')->count('user_id') : 1,
+            'active_actors'  => (clone $metricsBase)->whereNotNull('user_id')->distinct('user_id')->count('user_id'),
         ];
 
-        $users = $canViewAllLogs ? User::orderBy('name')->get() : collect([$currentUser]);
+        if ($isAdmin) {
+            $users = User::orderBy('name')->get();
+        } else {
+            $actorIds = (clone $metricsBase)->whereNotNull('user_id')->distinct()->pluck('user_id');
+            $users = User::whereIn('id', $actorIds)->orderBy('name')->get();
+        }
 
         return view('tracking-and-reporting.asset-history.index', compact('logs', 'metrics', 'users', 'isAdmin', 'isViewer'));
     }
@@ -101,12 +114,11 @@ class AssetHistoryController extends Controller
 
         $isAdmin = $currentUser && $currentUser->isAdmin();
 
-        $query = AuditLog::with(['user', 'auditable'])->latest('id');
+        $query = AuditLog::with(['user', 'auditable'])
+            ->visibleTo($currentUser)
+            ->latest('id');
 
-        // Scoping: Non-admin users are strictly scoped to their own account's audit logs
-        if (!$isAdmin) {
-            $query->where('user_id', $currentUser->id);
-        } elseif ($request->filled('user_id')) {
+        if ($request->filled('user_id')) {
             $query->where('user_id', $request->user_id);
         }
 
@@ -120,7 +132,12 @@ class AssetHistoryController extends Controller
         }
 
         if ($request->filled('event')) {
-            $query->where('event', $request->event);
+            $event = strtolower((string) $request->event);
+            if (!$isAdmin && in_array($event, AuditLog::RESTRICTED_EVENTS, true)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->where('event', $request->event);
+            }
         }
 
         if ($request->filled('date_from')) {
@@ -131,10 +148,10 @@ class AssetHistoryController extends Controller
             $query->whereDate('created_at', '<=', $request->date_to);
         }
 
-        $prefix = $isAdmin ? 'audit_history_system_' : 'audit_history_account_' . $currentUser->id . '_';
+        $prefix = $isAdmin ? 'audit_history_system_' : 'audit_history_equipment_';
         $filename = $prefix . now()->format('Ymd_His') . '.csv';
 
-        $response = new StreamedResponse(function () use ($query) {
+        $response = new StreamedResponse(function () use ($query, $currentUser, $isAdmin) {
             $handle = fopen('php://output', 'w');
             fputs($handle, "\xEF\xBB\xBF");
 
@@ -152,11 +169,28 @@ class AssetHistoryController extends Controller
                 'IP Address',
             ]);
 
-            $query->chunk(200, function ($chunk) use ($handle) {
+            $restrictedFlip = array_flip(AuditLog::RESTRICTED_VALUE_KEYS);
+
+            $query->chunk(200, function ($chunk) use ($handle, $currentUser, $isAdmin, $restrictedFlip) {
                 foreach ($chunk as $log) {
+                    if (!$log->isVisibleTo($currentUser)) {
+                        continue;
+                    }
+
                     $targetRef = 'N/A';
                     if ($log->auditable) {
                         $targetRef = $log->auditable->code ?? $log->auditable->name ?? '#' . $log->auditable_id;
+                    }
+
+                    $oldValues = is_array($log->old_values) ? $log->old_values : null;
+                    $newValues = is_array($log->new_values) ? $log->new_values : null;
+                    if (!$isAdmin) {
+                        if ($oldValues) {
+                            $oldValues = array_diff_key($oldValues, $restrictedFlip);
+                        }
+                        if ($newValues) {
+                            $newValues = array_diff_key($newValues, $restrictedFlip);
+                        }
                     }
 
                     fputcsv($handle, [
@@ -168,8 +202,8 @@ class AssetHistoryController extends Controller
                         class_basename($log->auditable_type),
                         $targetRef,
                         $log->description,
-                        $log->old_values ? json_encode($log->old_values) : '',
-                        $log->new_values ? json_encode($log->new_values) : '',
+                        !empty($oldValues) ? json_encode($oldValues) : '',
+                        !empty($newValues) ? json_encode($newValues) : '',
                         $log->ip_address ?? 'N/A',
                     ]);
                 }

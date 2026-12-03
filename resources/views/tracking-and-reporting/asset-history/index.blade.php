@@ -14,8 +14,8 @@
         :subtitle="auth()->user()->isAdmin()
             ? 'Full Administrative Access • All System Accounts'
             : ($isReadOnlyStaff
-                ? 'Read-Only Staff Access • All System Records'
-                : 'Account-Specific Access • Logs for ' . auth()->user()->name)"
+                ? 'Read-Only Staff Access • Equipment Operational Activities'
+                : 'Operational Personnel Access • Equipment Operational Activities')"
         icon="fas fa-clock-rotate-left"
         :is-read-only-staff="$isReadOnlyStaff"
         :breadcrumbs="[
@@ -37,11 +37,11 @@
     {{-- Metrics Cards --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <x-kpi-card
-            :title="(auth()->user()->isAdmin() || $isReadOnlyStaff) ? 'Total Audit Events' : 'My Audit Events'"
+            title="Total Audit Events"
             :value="number_format($metrics['total_logs'])"
             icon="fas fa-list-check"
             color="blue"
-            subtitle="All recorded activity"
+            :subtitle="auth()->user()->isAdmin() ? 'All recorded activity' : 'Permitted equipment activity'"
             :href="route('asset-history.index')"
             :active="!request()->anyFilled(['event', 'date_from', 'date_to', 'user_id', 'search', 'filter'])"
             tooltip="Show all audit events"
@@ -70,11 +70,11 @@
         />
 
         <x-kpi-card
-            :title="(auth()->user()->isAdmin() || $isReadOnlyStaff) ? 'Active Actors' : 'Account Role'"
-            :value="(auth()->user()->isAdmin() || $isReadOnlyStaff) ? number_format($metrics['active_actors']) : strtoupper(str_replace('_', ' ', auth()->user()->role))"
+            title="Active Actors"
+            :value="number_format($metrics['active_actors'])"
             icon="fas fa-users-gear"
             color="purple"
-            :subtitle="(auth()->user()->isAdmin() || $isReadOnlyStaff) ? 'Users with recorded activity' : 'Your access level'"
+            subtitle="Users with recorded activity"
             :href="request('filter') === 'active_actors' ? route('asset-history.index') : route('asset-history.index', ['filter' => 'active_actors'])"
             :active="request('filter') === 'active_actors'"
             tooltip="Show each active actor's latest activity"
@@ -94,26 +94,30 @@
         </div>
 
         <select name="event" onchange="this.form.submit()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white">
-            <option value="">All Event Types</option>
-            <option value="created" {{ request('event') === 'created' ? 'selected' : '' }}>Created</option>
-            <option value="deleted" {{ request('event') === 'deleted' ? 'selected' : '' }}>Deleted</option>
-            <option value="location_changed" {{ request('event') === 'location_changed' ? 'selected' : '' }}>Location Changed</option>
+            <option value="">{{ auth()->user()->isAdmin() ? 'All Event Types' : 'All Equipment Events' }}</option>
+            <option value="deployed" {{ request('event') === 'deployed' ? 'selected' : '' }}>Deployed</option>
+            <option value="returned" {{ request('event') === 'returned' ? 'selected' : '' }}>Returned</option>
+            <option value="maintenance_started" {{ request('event') === 'maintenance_started' ? 'selected' : '' }}>Maintenance Started</option>
+            <option value="maintenance_completed" {{ request('event') === 'maintenance_completed' ? 'selected' : '' }}>Maintenance Completed</option>
+            <option value="inspected" {{ request('event') === 'inspected' ? 'selected' : '' }}>Inspected</option>
             <option value="status_changed" {{ request('event') === 'status_changed' ? 'selected' : '' }}>Status Changed</option>
+            <option value="location_changed" {{ request('event') === 'location_changed' ? 'selected' : '' }}>Location Changed</option>
+            <option value="created" {{ request('event') === 'created' ? 'selected' : '' }}>Created</option>
             <option value="updated" {{ request('event') === 'updated' ? 'selected' : '' }}>Updated</option>
+            @if(auth()->user()->isAdmin())
+                <option value="archived" {{ request('event') === 'archived' ? 'selected' : '' }}>Archived</option>
+                <option value="restored" {{ request('event') === 'restored' ? 'selected' : '' }}>Restored</option>
+                <option value="deleted" {{ request('event') === 'deleted' ? 'selected' : '' }}>Deleted</option>
+                <option value="retired" {{ request('event') === 'retired' ? 'selected' : '' }}>Retired</option>
+            @endif
         </select>
 
-        @if(auth()->user()->isAdmin() || $isReadOnlyStaff)
-            <select name="user_id" onchange="this.form.submit()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white">
-                <option value="">All Actors / Users</option>
-                @foreach($users as $user)
-                    <option value="{{ $user->id }}" {{ request('user_id') == $user->id ? 'selected' : '' }}>{{ $user->name }}</option>
-                @endforeach
-            </select>
-        @else
-            <span class="px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-semibold text-gray-700 flex items-center gap-1.5" title="You are viewing logs recorded for your own account">
-                <i class="fas fa-user-circle text-blue-600"></i> {{ auth()->user()->name }} (My Account)
-            </span>
-        @endif
+        <select name="user_id" onchange="this.form.submit()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white">
+            <option value="">All Actors / Users</option>
+            @foreach($users as $user)
+                <option value="{{ $user->id }}" {{ request('user_id') == $user->id ? 'selected' : '' }}>{{ $user->name }}</option>
+            @endforeach
+        </select>
 
         <input type="date" name="date_from" value="{{ request('date_from') }}" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white" title="From Date">
         <input type="date" name="date_to" value="{{ request('date_to') }}" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white" title="To Date">
@@ -161,12 +165,17 @@
                             }
                             return $str;
                         };
+                        $visiblePageLogs = $logs->getCollection()->filter(fn ($log) => $log->isVisibleTo(auth()->user()));
+                        $isAdminUser = auth()->user()->isAdmin();
                     @endphp
-                    @forelse($logs as $log)
+                    @forelse($visiblePageLogs as $log)
                         @php
                             $oldArr = is_array($log->old_values) ? $log->old_values : [];
                             $newArr = is_array($log->new_values) ? $log->new_values : [];
                             $ignoredKeys = ['id', 'created_at', 'updated_at', 'deleted_at', 'remember_token', 'password'];
+                            if (!$isAdminUser) {
+                                $ignoredKeys = array_merge($ignoredKeys, \App\Models\AuditLog::RESTRICTED_VALUE_KEYS);
+                            }
                             $allKeys = array_values(array_diff(array_unique(array_merge(array_keys($oldArr), array_keys($newArr))), $ignoredKeys));
                             $changesList = [];
                             foreach ($allKeys as $k) {

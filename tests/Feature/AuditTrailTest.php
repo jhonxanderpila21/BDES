@@ -197,7 +197,7 @@ class AuditTrailTest extends TestCase
         $this->assertEquals('text/csv; charset=UTF-8', $exportResponse->headers->get('content-type'));
     }
 
-    public function test_non_admin_only_sees_own_account_audit_logs_and_admin_has_full_access(): void
+    public function test_staff_and_maintenance_personnel_see_only_equipment_activities_while_admin_has_full_access(): void
     {
         $officer = User::factory()->create([
             'name'      => 'Officer Juan',
@@ -205,12 +205,51 @@ class AuditTrailTest extends TestCase
             'is_active' => true,
         ]);
 
+        // Restricted logs (User, Archive, Restore, Financial, System Admin)
         AuditLog::create([
             'user_id'        => $this->user->id,
             'event'          => 'updated',
             'auditable_type' => Asset::class,
             'auditable_id'   => 1,
             'description'    => 'Admin confidential system configuration update.',
+            'ip_address'     => '127.0.0.1',
+        ]);
+
+        AuditLog::create([
+            'user_id'        => $this->user->id,
+            'event'          => 'archived',
+            'auditable_type' => User::class,
+            'auditable_id'   => $this->staff->id,
+            'description'    => 'User [staff_ana] archived. Reason: Administrative deactivation.',
+            'ip_address'     => '127.0.0.1',
+        ]);
+
+        AuditLog::create([
+            'user_id'        => $this->user->id,
+            'event'          => 'restored',
+            'auditable_type' => Asset::class,
+            'auditable_id'   => 1,
+            'description'    => 'Asset [AST-001] restored from archives to active module.',
+            'ip_address'     => '127.0.0.1',
+        ]);
+
+        AuditLog::create([
+            'user_id'        => $this->user->id,
+            'event'          => 'updated',
+            'auditable_type' => Asset::class,
+            'auditable_id'   => 1,
+            'description'    => 'Updated asset salvage value and depreciation lifespan.',
+            'new_values'     => ['salvage_value' => 5000, 'useful_life_years' => 10],
+            'ip_address'     => '127.0.0.1',
+        ]);
+
+        // Permitted equipment operational logs (recorded by both Admin and Officer)
+        AuditLog::create([
+            'user_id'        => $this->user->id,
+            'event'          => 'deployed',
+            'auditable_type' => Deployment::class,
+            'auditable_id'   => 10,
+            'description'    => 'Equipment rescue boat deployed to Evacuation Center.',
             'ip_address'     => '127.0.0.1',
         ]);
 
@@ -223,29 +262,44 @@ class AuditTrailTest extends TestCase
             'ip_address'     => '127.0.0.1',
         ]);
 
-        // 1. Non-admin accessing index sees ONLY their own log
-        $officerResponse = $this->actingAs($officer)->get(route('asset-history.index'));
-        $officerResponse->assertOk();
-        $officerResponse->assertSee('Officer Juan registered new field equipment.');
-        $officerResponse->assertDontSee('Admin confidential system configuration update.');
+        // 1. Maintenance/Inventory Personnel sees permitted equipment logs (from any actor) on Full History & Dashboard, NOT restricted logs
+        foreach ([route('asset-history.index'), route('dashboard')] as $url) {
+            $officerRes = $this->actingAs($officer)->get($url);
+            $officerRes->assertOk();
+            $officerRes->assertSee('Officer Juan registered new field equipment.');
+            $officerRes->assertSee('Equipment rescue boat deployed to Evacuation Center.');
+            $officerRes->assertDontSee('Admin confidential system configuration update.');
+            $officerRes->assertDontSee('User [staff_ana] archived.');
+            $officerRes->assertDontSee('restored from archives to active module.');
+            $officerRes->assertDontSee('Updated asset salvage value and depreciation lifespan.');
+        }
 
-        // 2. Non-admin cannot bypass scoping by supplying ?user_id=
-        $bypassAttempt = $this->actingAs($officer)->get(route('asset-history.index', ['user_id' => $this->user->id]));
+        // 2. Barangay Staff sees permitted equipment logs on Full History & Dashboard, NOT restricted logs
+        foreach ([route('asset-history.index'), route('dashboard')] as $url) {
+            $staffRes = $this->actingAs($this->staff)->get($url);
+            $staffRes->assertOk();
+            $staffRes->assertSee('Officer Juan registered new field equipment.');
+            $staffRes->assertSee('Equipment rescue boat deployed to Evacuation Center.');
+            $staffRes->assertDontSee('Admin confidential system configuration update.');
+            $staffRes->assertDontSee('User [staff_ana] archived.');
+            $staffRes->assertDontSee('restored from archives to active module.');
+            $staffRes->assertDontSee('Updated asset salvage value and depreciation lifespan.');
+        }
+
+        // 3. Non-admin cannot bypass restrictions via query parameters (?event=archived or ?auditable_type=User)
+        $bypassAttempt = $this->actingAs($officer)->get(route('asset-history.index', ['event' => 'archived', 'auditable_type' => 'User']));
         $bypassAttempt->assertOk();
-        $bypassAttempt->assertSee('Officer Juan registered new field equipment.');
-        $bypassAttempt->assertDontSee('Admin confidential system configuration update.');
+        $bypassAttempt->assertDontSee('User [staff_ana] archived.');
 
-        // 3. Admin has full access to view both logs
+        // 4. Administrator retains access to complete audit history on both Full History & Dashboard
         $adminResponse = $this->actingAs($this->user)->get(route('asset-history.index'));
         $adminResponse->assertOk();
         $adminResponse->assertSee('Officer Juan registered new field equipment.');
+        $adminResponse->assertSee('Equipment rescue boat deployed to Evacuation Center.');
         $adminResponse->assertSee('Admin confidential system configuration update.');
-
-        // 4. Admin can filter by specific user
-        $filteredResponse = $this->actingAs($this->user)->get(route('asset-history.index', ['user_id' => $officer->id]));
-        $filteredResponse->assertOk();
-        $filteredResponse->assertSee('Officer Juan registered new field equipment.');
-        $filteredResponse->assertDontSee('Admin confidential system configuration update.');
+        $adminResponse->assertSee('User [staff_ana] archived.');
+        $adminResponse->assertSee('restored from archives to active module.');
+        $adminResponse->assertSee('Updated asset salvage value and depreciation lifespan.');
     }
 
     public function test_asset_show_scopes_audit_logs_to_account_for_non_admin(): void
@@ -360,9 +414,9 @@ class AuditTrailTest extends TestCase
         $response->assertSee($officer->name);
         $response->assertSee($otherStaff->name);
 
-        // 3. UI badges & no "My Account" restriction
+        // 3. UI badges & operational scope subtitle
         $response->assertSee('Read-Only Staff Access');
-        $response->assertSee('All System Records');
+        $response->assertSee('Equipment Operational Activities');
         $response->assertDontSee('Account-Specific Access');
         $response->assertDontSee('(My Account)');
     }
