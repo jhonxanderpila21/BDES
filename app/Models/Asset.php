@@ -260,15 +260,25 @@ class Asset extends Model
         return round($cost * \App\Services\PhilippineAccountingStandardService::DEFAULT_RESIDUAL_RATE, 2);
     }
 
-    public function getDepreciableAmountAttribute(): float
+    public function getDepreciationResidualValueAttribute(): float
     {
-        // Items below ₱50,000 cannot be depreciated under COA standard
         if (!$this->is_capitalized_ppe) {
             return 0.0;
         }
 
         $cost = (float) ($this->acquisition_cost ?? 0);
-        return max(0.0, round($cost - $this->calculated_salvage_value, 2));
+        return round($cost * \App\Services\PhilippineAccountingStandardService::DEPRECIATION_RESIDUAL_RATE, 2);
+    }
+
+    public function getDepreciableAmountAttribute(): float
+    {
+        // Items below ₱20,000 cannot be depreciated under COA standard
+        if (!$this->is_capitalized_ppe) {
+            return 0.0;
+        }
+
+        $cost = (float) ($this->acquisition_cost ?? 0);
+        return max(0.0, round($cost - $this->depreciation_residual_value, 2));
     }
 
     public function getAnnualDepreciationAttribute(): float
@@ -287,7 +297,8 @@ class Asset extends Model
             return 0.0;
         }
 
-        return round($this->annual_depreciation / 12, 2);
+        $life = $this->effective_useful_life;
+        return $life > 0 ? round($this->depreciable_amount / ($life * 12), 2) : 0.0;
     }
 
     public function getAgeInYearsAttribute(): float
@@ -306,9 +317,11 @@ class Asset extends Model
             return 0.0;
         }
 
+        $cost = (float) ($this->acquisition_cost ?? 0);
+        $maxDepreciableLimit = max(0.0, round($cost - $this->calculated_salvage_value, 2));
         $cappedAge = min((float) $this->effective_useful_life, $this->age_in_years);
         $accum = $cappedAge * $this->annual_depreciation;
-        return min($this->depreciable_amount, round($accum, 2));
+        return min($maxDepreciableLimit, round($accum, 2));
     }
 
     public function getCurrentBookValueAttribute(): float

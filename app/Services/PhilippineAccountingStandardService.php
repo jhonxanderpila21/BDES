@@ -15,10 +15,15 @@ class PhilippineAccountingStandardService
     public const CAPITALIZATION_THRESHOLD = 20000.00;
 
     /**
-     * Standard residual / salvage rate (10%) mandated by COA Circular No. 2003-007
+     * Standard salvage / residual limit rate (10%) mandated by COA Circular No. 2003-007
      * and Government Accounting Manual (GAM) for Local Government Units.
      */
     public const DEFAULT_RESIDUAL_RATE = 0.10;
+
+    /**
+     * Standard residual rate (5%) used in straight-line depreciation value computations.
+     */
+    public const DEPRECIATION_RESIDUAL_RATE = 0.05;
 
     /**
      * Default useful life (in years) by asset category / type under COA GAM for LGUs.
@@ -117,17 +122,29 @@ class PhilippineAccountingStandardService
     }
 
     /**
-     * Compute depreciable amount under Philippine COA Straight-Line method.
-     * Enforces limit: Items < ₱20,000 cannot have depreciation (returns 0.00).
+     * Compute 5% residual value used for depreciation calculations.
      */
-    public static function calculateDepreciableAmount(?float $acquisitionCost, ?float $salvageValue = null): float
+    public static function calculateDepreciationResidualValue(?float $acquisitionCost): float
     {
         if (!self::isCapitalizedPpe($acquisitionCost)) {
             return 0.0;
         }
 
-        $salvage = $salvageValue ?? self::calculateSalvageValue($acquisitionCost);
-        return max(0.0, round($acquisitionCost - $salvage, 2));
+        return round($acquisitionCost * self::DEPRECIATION_RESIDUAL_RATE, 2);
+    }
+
+    /**
+     * Compute depreciable amount under Philippine COA Straight-Line method (using 5% residual value by default).
+     * Enforces limit: Items < ₱20,000 cannot have depreciation (returns 0.00).
+     */
+    public static function calculateDepreciableAmount(?float $acquisitionCost, ?float $residualValue = null): float
+    {
+        if (!self::isCapitalizedPpe($acquisitionCost)) {
+            return 0.0;
+        }
+
+        $residual = $residualValue ?? self::calculateDepreciationResidualValue($acquisitionCost);
+        return max(0.0, round($acquisitionCost - $residual, 2));
     }
 
     /**

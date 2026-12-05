@@ -104,7 +104,9 @@
                         <th class="px-6 py-3.5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Expected Return</th>
                         <th class="px-6 py-3.5 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Status</th>
                         <th class="px-6 py-3.5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Inspection</th>
-                        <th class="px-6 py-3.5 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                        @if(!$isReadOnlyStaff)
+                            <th class="px-6 py-3.5 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
@@ -239,9 +241,9 @@
                             </td>
 
                             {{-- Action Buttons --}}
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
-                                <div class="flex items-center justify-end gap-1.5">
-                                    @if(!$isReadOnlyStaff)
+                            @if(!$isReadOnlyStaff)
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                                    <div class="flex items-center justify-end gap-1.5">
                                         {{-- If currently deployed: show Return button (Blue); otherwise show Deploy button (Green) only if asset is deployable --}}
                                         @if($deployment->status !== 'returned')
                                             <button 
@@ -264,9 +266,7 @@
                                                 <span>Deploy</span>
                                             </button>
                                         @endif
-                                    @endif
 
-                                    @if(!$isReadOnlyStaff)
                                         {{-- Edit Deployment --}}
                                         <button 
                                             type="button"
@@ -285,13 +285,13 @@
                                                 <i class="fas fa-trash"></i>
                                             </button>
                                         </form>
-                                    @endif
-                                </div>
-                            </td>
+                                    </div>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-6 py-12 text-center">
+                            <td colspan="{{ $isReadOnlyStaff ? 7 : 8 }}" class="px-6 py-12 text-center">
                                 <x-empty-state 
                                     icon="fas fa-truck-ramp-box" 
                                     title="No deployments found" 

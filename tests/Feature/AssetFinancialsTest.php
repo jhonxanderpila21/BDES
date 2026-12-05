@@ -108,16 +108,55 @@ class AssetFinancialsTest extends TestCase
 
     public function test_asset_straight_line_depreciation_calculations(): void
     {
-        // Cost: 100,000; default COA salvage: 10% = 10,000
-        // Depreciable: 90,000
-        // Useful life: 5 years -> Annual Dep: 18,000/yr
-        // Age: ~2 years -> Accumulated Dep: ~36,000
-        // Book value: ~64,000
+        // Cost: 100,000; 10% salvage limit = 10,000; 5% depreciation residual = 5,000
+        // Depreciable: 95,000
+        // Useful life: 5 years -> Annual Dep: 19,000/yr, Monthly Dep: 1,583.33/mo
+        // Age: ~2 years -> Accumulated Dep: ~38,000
+        // Book value: ~62,000
         $this->assertEquals(10000.00, $this->asset->calculated_salvage_value);
-        $this->assertEquals(90000.00, $this->asset->depreciable_amount);
-        $this->assertEquals(18000.00, $this->asset->annual_depreciation);
-        $this->assertGreaterThanOrEqual(35000.00, $this->asset->accumulated_depreciation);
-        $this->assertLessThanOrEqual(65000.00, $this->asset->current_book_value);
+        $this->assertEquals(5000.00, $this->asset->depreciation_residual_value);
+        $this->assertEquals(95000.00, $this->asset->depreciable_amount);
+        $this->assertEquals(19000.00, $this->asset->annual_depreciation);
+        $this->assertEquals(1583.33, $this->asset->monthly_depreciation);
+        $this->assertGreaterThanOrEqual(37000.00, $this->asset->accumulated_depreciation);
+        $this->assertLessThanOrEqual(63000.00, $this->asset->current_book_value);
+    }
+
+    public function test_generator_example_straight_line_depreciation_formula(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-01-01 00:00:00'));
+
+        try {
+            $generator = Asset::create([
+                'code'              => 'GEN-EX-001',
+                'name'              => 'Barangay Generator',
+                'category_id'       => $this->asset->category_id,
+                'location_id'       => $this->asset->location_id,
+                'condition'         => 'good',
+                'status'            => 'available',
+                'purchase_date'     => '2021-01-01',
+                'acquisition_cost'  => 150000.00,
+                'useful_life_years' => 10,
+                'salvage_value'     => null,
+            ]);
+
+            // Year 5: 5% depreciation residual (₱7,500), D = ₱14,250, MD = ₱1,187.50, AD = ₱71,250, BV = ₱78,750
+            // 10% salvage value limit = ₱15,000
+            $this->assertEquals(15000.00, $generator->calculated_salvage_value);
+            $this->assertEquals(7500.00, $generator->depreciation_residual_value);
+            $this->assertEquals(142500.00, $generator->depreciable_amount);
+            $this->assertEquals(14250.00, $generator->annual_depreciation);
+            $this->assertEquals(1187.50, $generator->monthly_depreciation);
+            $this->assertEquals(71250.00, $generator->accumulated_depreciation);
+            $this->assertEquals(78750.00, $generator->current_book_value);
+
+            // Year 10 (fully depreciated): book value stops at 10% salvage limit (₱15,000) and AD caps at ₱135,000
+            Carbon::setTestNow(Carbon::parse('2031-01-01 00:00:00'));
+            $this->assertEquals(135000.00, $generator->accumulated_depreciation);
+            $this->assertEquals(15000.00, $generator->current_book_value);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 }
 

@@ -53,7 +53,9 @@
                         <th class="px-6 py-3.5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Return Date</th>
                         <th class="px-6 py-3.5 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Condition</th>
                         <th class="px-6 py-3.5 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Status</th>
-                        <th class="px-6 py-3.5 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                        @if(!$isReadOnlyStaff)
+                            <th class="px-6 py-3.5 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
@@ -73,26 +75,26 @@
                             <td class="px-6 py-4 align-middle whitespace-nowrap text-center">
                                 <x-badge variant="info" size="sm">{{ ucfirst(str_replace('_', ' ', $return->status)) }}</x-badge>
                             </td>
-                            <td class="px-6 py-4 align-middle whitespace-nowrap text-sm text-right">
-                                @if(!$isReadOnlyStaff)
-                                <div class="flex items-center justify-end gap-2">
-                                    <button onclick="window.openModal('return-modal')" class="p-2 rounded hover:bg-gray-100 transition-colors text-yellow-600" title="Edit Return">
-                                        <i class="fas fa-edit"></i>
-                                    </button>
-                                    <form action="{{ route('returns.destroy', $return) }}" method="POST" class="inline-block" onsubmit="return confirmSecureDelete(event, this, 'Return: {{ addslashes($return->asset->name ?? 'Record') }} (#{{ $return->id }})', 'This return log entry will be permanently deleted.');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="p-2 rounded hover:bg-gray-100 transition-colors text-red-600">
-                                            <i class="fas fa-trash"></i>
+                            @if(!$isReadOnlyStaff)
+                                <td class="px-6 py-4 align-middle whitespace-nowrap text-sm text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <button onclick="window.openModal('return-modal')" class="p-2 rounded hover:bg-gray-100 transition-colors text-yellow-600" title="Edit Return">
+                                            <i class="fas fa-edit"></i>
                                         </button>
-                                    </form>
-                                </div>
-                                @endif
-                            </td>
+                                        <form action="{{ route('returns.destroy', $return) }}" method="POST" class="inline-block" onsubmit="return confirmSecureDelete(event, this, 'Return: {{ addslashes($return->asset->name ?? 'Record') }} (#{{ $return->id }})', 'This return log entry will be permanently deleted.');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="p-2 rounded hover:bg-gray-100 transition-colors text-red-600">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-8">
+                            <td colspan="{{ $isReadOnlyStaff ? 5 : 6 }}" class="px-6 py-8">
                                 <x-empty-state icon="fas fa-undo" title="No returns found" />
                             </td>
                         </tr>

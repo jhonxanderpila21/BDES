@@ -127,7 +127,9 @@
                         <th class="px-6 py-3.5 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Target Equipment / Type</th>
                         <th class="px-6 py-3.5 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Available Stock</th>
                         <th class="px-6 py-3.5 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">Status</th>
-                        <th class="px-6 py-3.5 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Actions</th>
+                        @if(!$isReadOnlyStaff)
+                            <th class="px-6 py-3.5 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Actions</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
@@ -231,9 +233,9 @@
                             </td>
 
                             {{-- Actions --}}
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
-                                <div class="flex items-center justify-end gap-2" onclick="event.stopPropagation()">
-                                    @if(!$isReadOnlyStaff)
+                            @if(!$isReadOnlyStaff)
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                                    <div class="flex items-center justify-end gap-2" onclick="event.stopPropagation()">
                                         @if($item->source === 'requirement')
                                             <button 
                                                 type="button"
@@ -283,13 +285,13 @@
                                                 </button>
                                             </form>
                                         @endif
-                                    @endif
-                                </div>
-                            </td>
+                                    </div>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-12 text-center text-gray-500 text-sm">
+                            <td colspan="{{ $isReadOnlyStaff ? 4 : 5 }}" class="px-6 py-12 text-center text-gray-500 text-sm">
                                 <div class="max-w-sm mx-auto">
                                     <i class="fas fa-boxes-stacked text-3xl text-gray-300 mb-3 block"></i>
                                     <p class="font-semibold text-gray-700">No operational requirements found</p>

@@ -126,7 +126,9 @@
                         <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Linked Asset</th>
                         <th class="px-6 py-3 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">Status</th>
                         <th class="px-6 py-3 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">Condition</th>
-                        <th class="px-6 py-3 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Actions</th>
+                        @if(!$isReadOnlyStaff)
+                            <th class="px-6 py-3 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Actions</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
@@ -187,9 +189,9 @@
                                 @endphp
                                 <x-badge variant="{{ $condColor }}" size="sm">{{ ucfirst($cond) }}</x-badge>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
-                                <div class="flex items-center justify-end gap-2" onclick="event.stopPropagation()">
-                                    @if(!$isReadOnlyStaff)
+                            @if(!$isReadOnlyStaff)
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                                    <div class="flex items-center justify-end gap-2" onclick="event.stopPropagation()">
                                         <button 
                                             type="button"
                                             onclick="event.stopPropagation(); openEditAttachmentModal({{ json_encode($item) }})" 
@@ -205,13 +207,13 @@
                                                 <i class="fas fa-trash"></i>
                                             </button>
                                         </form>
-                                    @endif
-                                </div>
-                            </td>
+                                    </div>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center">
+                            <td colspan="{{ $isReadOnlyStaff ? 5 : 6 }}" class="px-6 py-12 text-center">
                                 <x-empty-state 
                                     icon="fas fa-puzzle-piece" 
                                     title="No components found" 

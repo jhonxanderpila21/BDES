@@ -211,7 +211,9 @@
                                 <th class="px-3 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Parts &amp; Materials</th>
                                 <th class="px-3 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Service Dates</th>
                                 <th class="px-3 py-3 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Status</th>
-                                <th class="px-3.5 py-3 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                                @if(!$isReadOnlyStaff)
+                                    <th class="px-3.5 py-3 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                                @endif
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200">
@@ -377,6 +379,7 @@
                                     </td>
 
                                     {{-- Actions Column --}}
+                                    @if(!$isReadOnlyStaff)
                                     <td class="px-3.5 py-3 align-middle whitespace-nowrap text-right text-sm">
                                         <div class="flex items-center justify-end gap-1.5">
                                             @if(!empty($item->is_schedule))
@@ -444,11 +447,17 @@
                                             @endif
                                         </div>
                                     </td>
+                                    @endif
                                 </tr>
                             @empty
                                 <tr>
+<<<<<<< Updated upstream
                                     <td colspan="8" class="px-6 py-12 text-center">
                                         <x-empty-state icon="fas fa-wrench" title="No maintenance records found" description="Create a maintenance record or add a preventive schedule to log maintenance." />
+=======
+                                    <td colspan="{{ $isReadOnlyStaff ? 7 : 8 }}" class="px-6 py-12 text-center">
+                                        <x-empty-state icon="fas fa-wrench" title="No maintenance records found" description="Create a work order or add a preventive schedule to log maintenance." />
+>>>>>>> Stashed changes
                                     </td>
                                 </tr>
                             @endforelse
@@ -523,7 +532,9 @@
                                     <th class="px-6 py-3.5 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Result</th>
                                     <th class="px-6 py-3.5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Findings</th>
                                     <th class="px-6 py-3.5 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Status</th>
-                                    <th class="px-6 py-3.5 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                                    @if(!$isReadOnlyStaff)
+                                        <th class="px-6 py-3.5 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                                    @endif
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-200">
@@ -571,6 +582,7 @@
                                             @endphp
                                             <x-badge variant="{{ $iStatColor }}" size="sm">{{ ucfirst($insp->status) }}</x-badge>
                                         </td>
+                                        @if(!$isReadOnlyStaff)
                                         <td class="px-6 py-4 align-middle whitespace-nowrap text-right text-sm">
                                             <div class="flex items-center justify-end gap-1.5">
                                                 @if(!$isReadOnlyStaff)
@@ -600,10 +612,11 @@
                                                 @endif
                                             </div>
                                         </td>
+                                        @endif
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="8" class="px-6 py-12 text-center">
+                                        <td colspan="{{ $isReadOnlyStaff ? 7 : 8 }}" class="px-6 py-12 text-center">
                                             <x-empty-state icon="fas fa-clipboard-check" title="No inspection records found" description="Record inspection checklists and condition findings." />
                                         </td>
                                     </tr>
