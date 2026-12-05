@@ -50,16 +50,16 @@ All test accounts are automatically seeded with password: **`password`**
 
 All calculations on the **Depreciation Value** (`/financials/depreciation`) and **Salvage Value Records** (`/financials/salvage`) pages are computed in `App\Services\PhilippineAccountingStandardService` and `App\Models\Asset`.
 
-### 1. Capitalization Threshold (₱20,000.00)
-- **Capitalized PPE:** `Acquisition Cost >= ₱20,000.00` — subject to straight-line depreciation and salvage value.
-- **Semi-Expendable Property:** `0 < Acquisition Cost < ₱20,000.00` — non-depreciable (`Salvage Value = ₱0.00`, `Annual Depreciation = ₱0.00`, `Accumulated Depreciation = ₱0.00`, `Current Book Value = Acquisition Cost`).
+### 1. Capitalization Threshold (₱50,000.00)
+- **Capitalized PPE:** `Acquisition Cost >= ₱50,000.00` — subject to straight-line depreciation and salvage value.
+- **Semi-Expendable Property:** `0 < Acquisition Cost < ₱50,000.00` — non-depreciable (`Salvage Value = ₱0.00`, `Annual Depreciation = ₱0.00`, `Accumulated Depreciation = ₱0.00`, `Current Book Value = Acquisition Cost`).
 
 ### 2. Salvage Value Records Formula (Depreciation Floor Limit)
 - **Standard 10% Rule (Default):**
   $$\text{Salvage Value} = \text{round}(\text{Acquisition Cost} \times 0.10,\ 2)$$
 - **Custom Appraised Value (when `salvage_value > 0`):**
   $$\text{Salvage Value} = \text{round}(\min(\text{Custom Salvage Value},\ \text{Acquisition Cost}),\ 2)$$
-- **Semi-Expendable (`< ₱20,000.00`):**
+- **Semi-Expendable (`< ₱50,000.00`):**
   $$\text{Salvage Value} = ₱0.00$$
 
 ### 3. Straight-Line Depreciation Value Formulas

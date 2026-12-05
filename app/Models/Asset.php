@@ -272,7 +272,7 @@ class Asset extends Model
 
     public function getDepreciableAmountAttribute(): float
     {
-        // Items below ₱20,000 cannot be depreciated under COA standard
+        // Items below ₱50,000 cannot be depreciated under COA standard
         if (!$this->is_capitalized_ppe) {
             return 0.0;
         }

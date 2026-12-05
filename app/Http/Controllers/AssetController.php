@@ -216,23 +216,35 @@ class AssetController extends Controller
         }
         $request->merge($input);
 
+        $costNumeric = isset($input['acquisition_cost']) && is_numeric($input['acquisition_cost'])
+            ? (float) $input['acquisition_cost']
+            : 0.0;
+        $requiresLifespan = $costNumeric >= PhilippineAccountingStandardService::CAPITALIZATION_THRESHOLD;
+
         $rules = array_merge([
-            'name'             => ['required', 'string', 'max:255'],
-            'category_id'      => ['required', 'exists:asset_categories,id'],
-            'type_id'          => ['nullable', 'exists:asset_types,id'],
-            'quantity'         => ['nullable', 'integer', 'min:1', 'max:100'],
-            'serial_number'    => ['nullable', 'string', 'max:255'],
-            'manufacturer'     => ['nullable', 'string', 'max:255'],
-            'purchase_date'    => ['nullable', 'date'],
-            'acquisition_cost' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
-            'warranty_expiry'  => ['nullable', 'date'],
-            'location_id'      => ['required', 'exists:locations,id'],
-            'condition'        => ['required', 'in:excellent,good,fair,poor'],
-            'status'           => ['required', 'in:available,deployed,under_maintenance,out_of_service,lost,retired'],
-            'notes'            => ['nullable', 'string'],
+            'name'              => ['required', 'string', 'max:255'],
+            'category_id'       => ['required', 'exists:asset_categories,id'],
+            'type_id'           => ['nullable', 'exists:asset_types,id'],
+            'quantity'          => ['nullable', 'integer', 'min:1', 'max:100'],
+            'serial_number'     => ['nullable', 'string', 'max:255'],
+            'manufacturer'      => ['nullable', 'string', 'max:255'],
+            'purchase_date'     => ['nullable', 'date'],
+            'acquisition_cost'  => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'useful_life_years' => $requiresLifespan
+                ? ['required', 'integer', 'min:1', 'max:50']
+                : ['nullable', 'integer', 'min:1', 'max:50'],
+            'warranty_expiry'   => ['nullable', 'date'],
+            'location_id'       => ['required', 'exists:locations,id'],
+            'condition'         => ['required', 'in:excellent,good,fair,poor'],
+            'status'            => ['required', 'in:available,deployed,under_maintenance,out_of_service,lost,retired'],
+            'notes'             => ['nullable', 'string'],
         ], ReceiptService::rules());
 
-        $validated = $request->validate($rules, ReceiptService::messages());
+        $messages = array_merge(ReceiptService::messages(), [
+            'useful_life_years.required' => 'Estimated lifespan (years) is required for assets costing ₱50,000.00 and above.',
+        ]);
+
+        $validated = $request->validate($rules, $messages);
 
         // Enforce Condition <-> Status correspondence for non-deployed assets
         $conditionStatusMap = [
@@ -465,12 +477,12 @@ class AssetController extends Controller
             $newCost = (float) $validated['acquisition_cost'];
             if ($newCost < PhilippineAccountingStandardService::CAPITALIZATION_THRESHOLD) {
                 $validated['salvage_value'] = 0.00;
-                $validated['salvage_notes'] = 'Semi-Expendable Property (< ₱20,000.00 threshold). Non-depreciable; residual value set to ₱0.00.';
+                $validated['salvage_notes'] = 'Semi-Expendable Property (< ₱50,000.00 threshold). Non-depreciable; residual value set to ₱0.00.';
             } elseif (($asset->acquisition_cost === null || (float) $asset->acquisition_cost < PhilippineAccountingStandardService::CAPITALIZATION_THRESHOLD) && $newCost >= PhilippineAccountingStandardService::CAPITALIZATION_THRESHOLD) {
                 // Newly capitalized asset: assign standard 10% residual value if not present
                 if (empty($asset->salvage_value) || (float) $asset->salvage_value <= 0) {
                     $validated['salvage_value'] = round($newCost * PhilippineAccountingStandardService::DEFAULT_RESIDUAL_RATE, 2);
-                    $validated['salvage_notes'] = 'Capitalized PPE (₱20,000.00+ threshold). Standard 10% residual value applied per COA Circular No. 2003-007.';
+                    $validated['salvage_notes'] = 'Capitalized PPE (₱50,000.00+ threshold). Standard 10% residual value applied per COA Circular No. 2003-007.';
                 }
             }
         }
