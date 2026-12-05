@@ -116,7 +116,7 @@ class GeneralSearchController extends Controller
             ->map(fn($m) => [
                 'id'          => 'maint_' . $m->id,
                 'type'        => 'maintenance',
-                'category'    => 'Work Order',
+                'category'    => 'Maintenance',
                 'badge_color' => 'bg-purple-100 text-purple-800 border-purple-200',
                 'icon'        => 'fas fa-screwdriver-wrench text-purple-600',
                 'title'       => ($m->work_order_number ? "[{$m->work_order_number}] " : '') . ucfirst($m->type) . ' Servicing',

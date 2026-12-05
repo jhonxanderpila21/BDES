@@ -346,7 +346,7 @@ class ArchiveService
                 if ($record->maintenance()->exists()) {
                     return [
                         'allowed' => false,
-                        'reason'  => "Cannot permanently delete asset [{$record->code}]: Linked historical maintenance work orders exist.",
+                        'reason'  => "Cannot permanently delete asset [{$record->code}]: Linked historical maintenance records exist.",
                     ];
                 }
                 if ($record->inspections()->exists()) {
@@ -361,13 +361,13 @@ class ArchiveService
                 if (method_exists($record, 'parts') && $record->parts()->exists()) {
                     return [
                         'allowed' => false,
-                        'reason'  => "Cannot permanently delete work order [{$record->work_order_number}]: Parts & materials consumption is recorded.",
+                        'reason'  => "Cannot permanently delete maintenance [{$record->work_order_number}]: Parts & materials consumption is recorded.",
                     ];
                 }
                 if (method_exists($record, 'receipts') && $record->receipts()->exists()) {
                     return [
                         'allowed' => false,
-                        'reason'  => "Cannot permanently delete work order [{$record->work_order_number}]: Expense receipts and invoices are attached.",
+                        'reason'  => "Cannot permanently delete maintenance [{$record->work_order_number}]: Expense receipts and invoices are attached.",
                     ];
                 }
                 break;

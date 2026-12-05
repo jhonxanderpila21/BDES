@@ -10,7 +10,7 @@
     {{-- Page Header --}}
     <x-page-header
         title="Maintenance"
-        subtitle="Track work orders, preventive maintenance schedules, and asset inspections."
+        subtitle="Track maintenance records, preventive maintenance schedules, and asset inspections."
         icon="fas fa-tools"
         :is-read-only-staff="$isReadOnlyStaff"
         :breadcrumbs="[
@@ -24,7 +24,7 @@
                 @if($activeTab === 'logs')
                     <button onclick="openCreateMaintenanceModal()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm shadow-sm">
                         <i class="fas fa-plus"></i>
-                        Log Maintenance
+                        Create Maintenance
                     </button>
                     <button onclick="openAddScheduleModal()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium text-sm shadow-sm">
                         <i class="fas fa-calendar-plus"></i>
@@ -63,7 +63,7 @@
             subtitle="In-progress repairs"
             :href="route('maintenance.index', ['tab' => 'logs', 'status' => 'active'])"
             :active="$activeOrdersActive"
-            tooltip="View active work orders"
+            tooltip="View active maintenance"
         />
 
         <x-kpi-card
@@ -71,10 +71,10 @@
             :value="$metrics['completed_maintenance'] ?? 0"
             icon="fas fa-check-double"
             color="emerald"
-            subtitle="Resolved work orders"
+            subtitle="Resolved maintenance"
             :href="route('maintenance.index', ['tab' => 'logs', 'status' => 'completed'])"
             :active="$completedLogsActive"
-            tooltip="View completed work orders"
+            tooltip="View completed maintenance"
         />
 
         <x-kpi-card
@@ -107,7 +107,7 @@
             class="flex items-center gap-2 py-3 px-5 text-sm font-semibold border-b-2 transition-colors {{ $activeTab === 'logs' ? 'border-blue-600 text-blue-600 bg-blue-50/40 rounded-t-lg' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }}"
         >
             <i class="fas fa-wrench"></i>
-            <span>Maintenance Logs & Work Orders</span>
+            <span>Maintenance Logs</span>
             <span class="ml-1 px-2 py-0.5 text-xs rounded-full {{ $activeTab === 'logs' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600' }}">
                 {{ $maintenances->total() }}
             </span>
@@ -133,12 +133,12 @@
             <div class="mb-4">
                 <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
                     <i class="fas fa-wrench text-blue-600"></i>
-                    <span>Maintenance Work Orders & Repair Logs</span>
+                    <span>Maintenance & Repair Logs</span>
                     <span class="px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-800 font-semibold">
                         {{ $maintenances->total() }}
                     </span>
                 </h2>
-                <p class="text-xs text-gray-500 mt-0.5">Track work orders, corrective repairs, servicing logs, and scheduled preventive routines.</p>
+                <p class="text-xs text-gray-500 mt-0.5">Track maintenance records, corrective repairs, servicing logs, and scheduled preventive routines.</p>
             </div>
 
             {{-- Search & Filters for Merged Maintenance Logs --}}
@@ -146,7 +146,7 @@
             <form action="{{ route('maintenance.index') }}" method="GET" id="searchLogForm" class="flex flex-col lg:flex-row lg:items-center gap-3">
                 <input type="hidden" name="tab" value="logs">
                 <div class="flex-1 min-w-[220px]">
-                    <x-search-bar name="search" value="{{ request('search') }}" placeholder="Search work orders, schedules, tasks, technician, or asset..." />
+                    <x-search-bar name="search" value="{{ request('search') }}" placeholder="Search maintenance, schedules, tasks, technician, or asset..." />
                 </div>
 
                 {{-- Record Type Filter --}}
@@ -155,7 +155,7 @@
                 @endphp
                 <select name="record_type" data-single-filter onchange="this.form.submit()" class="px-3.5 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <option value="all" {{ $currentRecordType === 'all' ? 'selected' : '' }}>All Records</option>
-                    <option value="work_orders" {{ $currentRecordType === 'work_orders' ? 'selected' : '' }}>Work Orders (WO)</option>
+                    <option value="work_orders" {{ $currentRecordType === 'work_orders' ? 'selected' : '' }}>Maintenance Records</option>
                     <option value="schedules" {{ $currentRecordType === 'schedules' ? 'selected' : '' }}>Schedules (SCHED)</option>
                 </select>
 
@@ -283,20 +283,20 @@
                                     </td>
 
                                     {{-- Task & Assigned Column --}}
-                                    <td class="px-3 py-3 text-sm text-gray-700">
+                                    <td class="px-4 py-3.5 text-sm text-gray-700 whitespace-nowrap">
                                         @if(!empty($item->is_schedule))
-                                            <p class="font-medium text-gray-900">{{ $item->maintenance_task }}</p>
+                                            <p class="font-medium text-gray-900 whitespace-normal">{{ $item->maintenance_task }}</p>
                                         @else
                                             @if($item->assignedPersonnel && $item->assignedPersonnel->isNotEmpty())
-                                                <div class="flex flex-wrap items-center gap-1 max-w-[180px]">
+                                                <div class="flex flex-wrap items-center gap-1.5">
                                                     @foreach($item->assignedPersonnel as $person)
-                                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                                                        <span style="white-space: nowrap; padding: 0.35rem 0.85rem;" class="inline-flex items-center gap-1.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
                                                             {{ $person->name }}
                                                         </span>
                                                     @endforeach
                                                 </div>
                                             @else
-                                                <p class="font-medium text-gray-900">{{ $item->assignedUser?->name ?? $item->technician ?? 'Unassigned' }}</p>
+                                                <p class="font-medium text-gray-900 whitespace-nowrap">{{ $item->assignedUser?->name ?? $item->technician ?? 'Unassigned' }}</p>
                                             @endif
                                         @endif
                                     </td>
@@ -429,11 +429,11 @@
                                                         type="button" 
                                                         onclick='openEditMaintenanceModal(@json($item))'
                                                         class="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600 hover:text-gray-900 transition-colors"
-                                                        title="Edit Work Order"
+                                                        title="Edit Maintenance"
                                                     >
                                                         <i class="fas fa-edit"></i>
                                                     </button>
-                                                    <form action="{{ route('maintenance.destroy', $item) }}" method="POST" class="inline-block" onsubmit="return confirmSecureDelete(event, this, 'Work Order: [{{ addslashes($item->work_order_number) }}] ({{ addslashes($item->asset->name ?? 'Asset') }})', 'This maintenance work order record will be permanently deleted.');">
+                                                    <form action="{{ route('maintenance.destroy', $item) }}" method="POST" class="inline-block" onsubmit="return confirmSecureDelete(event, this, 'Maintenance: [{{ addslashes($item->work_order_number) }}] ({{ addslashes($item->asset->name ?? 'Asset') }})', 'This maintenance record will be permanently deleted.');">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="p-1.5 rounded-lg hover:bg-red-50 text-red-500 hover:text-red-700 transition-colors" title="Delete">
@@ -448,7 +448,7 @@
                             @empty
                                 <tr>
                                     <td colspan="8" class="px-6 py-12 text-center">
-                                        <x-empty-state icon="fas fa-wrench" title="No maintenance records found" description="Create a work order or add a preventive schedule to log maintenance." />
+                                        <x-empty-state icon="fas fa-wrench" title="No maintenance records found" description="Create a maintenance record or add a preventive schedule to log maintenance." />
                                     </td>
                                 </tr>
                             @endforelse
@@ -578,7 +578,7 @@
                                                         type="button"
                                                         onclick='openCreateWorkOrderFromInspection(@json($insp))'
                                                         class="p-2 rounded-lg hover:bg-amber-50 text-amber-600 hover:text-amber-800 transition-colors"
-                                                        title="Create Work Order from Inspection Findings"
+                                                        title="Create Maintenance from Inspection Findings"
                                                     >
                                                         <i class="fas fa-wrench"></i>
                                                     </button>
@@ -764,7 +764,7 @@
     {{-- MODALS: MAINTENANCE LOGS & REPAIRS                                        --}}
     {{-- ========================================================================= --}}
     {{-- 4. Create Maintenance Modal --}}
-    <x-modal id="create-maintenance-modal" title="Log Maintenance or Repair Work Order">
+    <x-modal id="create-maintenance-modal" title="Create Maintenance or Repair">
         <form action="{{ route('maintenance.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4" id="createMaintenanceForm">
             @csrf
             <input type="hidden" name="inspection_id" id="create_maint_inspection_id" value="">
@@ -847,8 +847,8 @@
             <div class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-lg flex items-start gap-2.5">
                 <input type="checkbox" id="maint_confirm_immediately" name="confirm_immediately" value="1" class="rounded text-emerald-600 focus:ring-emerald-500 h-4 w-4 mt-0.5">
                 <label for="maint_confirm_immediately" class="text-xs text-emerald-900 cursor-pointer">
-                    <span class="font-semibold block">Confirm Work Order Immediately</span>
-                    <span class="text-emerald-700">Check this box to confirm this work order upon creation with your verification credentials.</span>
+                    <span class="font-semibold block">Confirm Maintenance Immediately</span>
+                    <span class="text-emerald-700">Check this box to confirm this maintenance record upon creation with your verification credentials.</span>
                 </label>
             </div>
 
@@ -940,7 +940,7 @@
 
             <div class="flex gap-3 mt-6">
                 <x-button variant="primary" type="submit" class="flex-1">
-                    Create Work Order
+                    Create Maintenance
                 </x-button>
                 <x-button variant="secondary" type="button" onclick="window.closeModal('create-maintenance-modal')" class="flex-1">
                     Cancel
@@ -950,7 +950,7 @@
     </x-modal>
 
     {{-- 5. Edit Maintenance Modal --}}
-    <x-modal id="edit-maintenance-modal" title="Edit Maintenance Work Order">
+    <x-modal id="edit-maintenance-modal" title="Edit Maintenance Record">
         <form id="editMaintenanceForm" method="POST" class="space-y-4">
             @csrf
             @method('PUT')
@@ -1115,15 +1115,15 @@
     </x-modal>
 
     {{-- Confirm Maintenance Work Order Modal --}}
-    <x-modal id="confirm-maintenance-modal" title="Confirm Maintenance Work Order">
+    <x-modal id="confirm-maintenance-modal" title="Confirm Maintenance">
         <form id="confirmMaintenanceForm" method="POST" class="space-y-4">
             @csrf
             <div class="p-3 bg-blue-50 border border-blue-200 rounded-lg">
                 <p class="text-xs text-blue-900 font-medium">
-                    Confirming Work Order: <strong id="confirm_wo_number" class="font-bold text-blue-950"></strong>
+                    Confirming Maintenance: <strong id="confirm_wo_number" class="font-bold text-blue-950"></strong>
                 </p>
                 <p class="text-[11px] text-blue-700 mt-0.5">
-                    Asset: <span id="confirm_wo_asset" class="font-semibold"></span>. Confirming verifies this work order and logs your confirmation timestamp.
+                    Asset: <span id="confirm_wo_asset" class="font-semibold"></span>. Confirming verifies this maintenance record and logs your confirmation timestamp.
                 </p>
             </div>
 
@@ -1146,7 +1146,7 @@
             <div class="flex gap-3 mt-6">
                 <x-button variant="primary" type="submit" class="flex-1">
                     <i class="fas fa-check-double mr-1.5"></i>
-                    Confirm Work Order & Assign
+                    Confirm Maintenance & Assign
                 </x-button>
                 <x-button variant="secondary" type="button" onclick="window.closeModal('confirm-maintenance-modal')" class="flex-1">
                     Cancel
@@ -1156,12 +1156,12 @@
     </x-modal>
 
     {{-- Assign Maintenance Personnel Modal --}}
-    <x-modal id="assign-maintenance-personnel-modal" title="Assign Personnel to Work Order">
+    <x-modal id="assign-maintenance-personnel-modal" title="Assign Personnel to Maintenance">
         <form id="assignMaintenancePersonnelForm" method="POST" class="space-y-4">
             @csrf
             <div class="p-3 bg-indigo-50 border border-indigo-200 rounded-lg">
                 <p class="text-xs text-indigo-900 font-medium">
-                    Assigning personnel to Work Order: <strong id="assign_wo_number" class="font-bold text-indigo-950"></strong>
+                    Assigning personnel to Maintenance: <strong id="assign_wo_number" class="font-bold text-indigo-950"></strong>
                 </p>
                 <p class="text-[11px] text-indigo-700 mt-0.5">
                     Asset: <span id="assign_wo_asset" class="font-semibold"></span>
@@ -1197,14 +1197,14 @@
     </x-modal>
 
     {{-- Complete Work Order Modal (Requirements 6 & 8) --}}
-    <x-modal id="complete-workorder-modal" title="Complete Maintenance Work Order & Verify Status">
+    <x-modal id="complete-workorder-modal" title="Complete Maintenance & Verify Status">
         <form id="completeWorkOrderForm" method="POST" enctype="multipart/form-data" class="space-y-4">
             @csrf
             <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5">
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-xs text-blue-900 font-bold">
-                            Completing Work Order: <span id="complete_wo_number" class="font-mono text-blue-950"></span>
+                            Completing Maintenance: <span id="complete_wo_number" class="font-mono text-blue-950"></span>
                         </p>
                         <p class="text-xs text-blue-800 mt-0.5">
                             Asset: <span id="complete_wo_asset_name" class="font-semibold text-blue-950">-</span>
@@ -1533,7 +1533,7 @@
         </div>
     </x-modal>
 
-<x-modal id="view-maintenance-modal" title="Maintenance Work Order Details">
+<x-modal id="view-maintenance-modal" title="Maintenance Details">
         <div class="space-y-4">
             {{-- Top Banner: WO / Status Badges --}}
             <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
@@ -1543,7 +1543,7 @@
                             -
                         </span>
                         <span id="view_maint_record_type_badge" class="px-2 py-0.5 text-xs font-bold rounded bg-indigo-100 text-indigo-800">
-                            WORK ORDER
+                            MAINTENANCE
                         </span>
                     </div>
                     <div class="flex items-center gap-2 flex-wrap">

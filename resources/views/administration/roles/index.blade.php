@@ -56,7 +56,7 @@
                 'key'         => 'inventory_officer',
                 'name'        => 'Inventory & Maintenance',
                 'badge'       => 'warning',
-                'description' => 'Unified field equipment operations, asset registry, deployments, return check-ins, components & parts, consumables replenishment, repair work orders, preventive maintenance schedules, and physical inspections.',
+                'description' => 'Unified field equipment operations, asset registry, deployments, return check-ins, components & parts, consumables replenishment, repair maintenance, preventive maintenance schedules, and physical inspections.',
                 'scope'       => 'Inventory, Operations & Maintenance',
                 'permissions' => [
                     'Asset Registry (Create, Edit, Philippine Standard Auto-Computation)',
@@ -64,7 +64,7 @@
                     'Return Records & Return Inspection Processing',
                     'Components & Parts Stock Management',
                     'Operational Requirements & Consumables Refilling',
-                    'Maintenance Hub & Work Orders (Create, Update, Sign-off)',
+                    'Maintenance Hub & Records (Create, Update, Sign-off)',
                     'Preventive Maintenance Scheduling (Interval Tracking)',
                     'Physical Asset Inspections & Diagnostic Reports',
                     'Reported Incident Assets (Filing & Updating)',

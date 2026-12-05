@@ -247,7 +247,7 @@
                             </tr>
                         @elseif($selectedType === 'maintenance_overdue')
                             <tr>
-                                <th class="px-4 py-3">Work Order #</th>
+                                <th class="px-4 py-3">Maintenance #</th>
                                 <th class="px-4 py-3">Asset Code & Name</th>
                                 <th class="px-4 py-3">Maintenance Type</th>
                                 <th class="px-4 py-3">Priority</th>
@@ -258,7 +258,7 @@
                             </tr>
                         @elseif($selectedType === 'maintenance_expenses')
                             <tr>
-                                <th class="px-4 py-3">Work Order #</th>
+                                <th class="px-4 py-3">Maintenance #</th>
                                 <th class="px-4 py-3">Asset Code & Name</th>
                                 <th class="px-4 py-3">Maintenance Type</th>
                                 <th class="px-4 py-3">Completed Date</th>

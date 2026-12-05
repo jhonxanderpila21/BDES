@@ -56,7 +56,7 @@ class AuditTrailService
             'status_changed'        => "{$entityName} {$identifier} status changed to {$auditable->status}.",
             'deployed'              => "Asset {$identifier} deployed to destination.",
             'returned'              => "Asset {$identifier} returned to inventory.",
-            'maintenance_started'   => "Work order opened for asset {$identifier}.",
+            'maintenance_started'   => "Maintenance opened for asset {$identifier}.",
             'maintenance_completed' => "Maintenance completed for asset {$identifier}.",
             'inspected'             => "Inspection recorded for asset {$identifier}.",
             'retired'               => "Asset {$identifier} decommissioned and retired.",

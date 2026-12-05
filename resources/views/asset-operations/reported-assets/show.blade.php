@@ -97,7 +97,7 @@
                             @if($reportedAsset->isConfirmed())
                                 Verified by <strong>{{ $reportedAsset->confirmedByUser?->name ?? 'Staff' }}</strong> on {{ $reportedAsset->confirmed_at->format('M d, Y \a\t h:i A') }}.
                             @else
-                                This report requires verification and operational confirmation before work orders proceed.
+                                This report requires verification and operational confirmation before maintenance proceeds.
                             @endif
                         </p>
                     </div>

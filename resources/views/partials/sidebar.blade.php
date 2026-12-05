@@ -136,7 +136,7 @@
                 <button
                     type="button"
                     title="Asset Management"
-                    @click="if (sidebarCollapsed) { window.location.href = '{{ route('assets.index') }}'; } else { open = !open; }"
+                    @click="window.location.href = '{{ route('assets.index') }}'"
                     :class="sidebarCollapsed ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2'"
                     class="w-full flex items-center rounded-lg text-xs font-bold uppercase tracking-wider transition-colors select-none text-left {{ $headerClass($isAssetMgmtActive) }}"
                 >
@@ -144,7 +144,7 @@
                         <i class="fas fa-boxes-stacked w-5 text-center {{ $headerIconClass($isAssetMgmtActive) }}"></i>
                         <span x-show="!sidebarCollapsed" class="truncate">Asset Management</span>
                     </div>
-                    <i x-show="!sidebarCollapsed" class="fas fa-chevron-down text-[10px] {{ $chevronClass }} transition-transform duration-200" :class="{'rotate-180': open}"></i>
+                    <i x-show="!sidebarCollapsed" @click.stop="open = !open" title="Expand / collapse" class="p-1 -m-1 cursor-pointer fas fa-chevron-down text-[10px] {{ $chevronClass }} transition-transform duration-200" :class="{'rotate-180': open}"></i>
                 </button>
 
                 <div
@@ -197,7 +197,7 @@
                 <button
                     type="button"
                     title="Asset Operations"
-                    @click="if (sidebarCollapsed) { window.location.href = '{{ ($isAdmin || $isInventory || $isViewer) ? route('deployment.index') : route('maintenance.index', ['tab' => 'logs']) }}'; } else { open = !open; }"
+                    @click="window.location.href = '{{ ($isAdmin || $isInventory || $isViewer) ? route('deployment.index') : route('maintenance.index', ['tab' => 'logs']) }}'"
                     :class="sidebarCollapsed ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2'"
                     class="w-full flex items-center rounded-lg text-xs font-bold uppercase tracking-wider transition-colors select-none text-left {{ $headerClass($isOperationsActive) }}"
                 >
@@ -205,7 +205,7 @@
                         <i class="fas fa-truck-fast w-5 text-center {{ $headerIconClass($isOperationsActive) }}"></i>
                         <span x-show="!sidebarCollapsed" class="truncate">Asset Operations</span>
                     </div>
-                    <i x-show="!sidebarCollapsed" class="fas fa-chevron-down text-[10px] {{ $chevronClass }} transition-transform duration-200" :class="{'rotate-180': open}"></i>
+                    <i x-show="!sidebarCollapsed" @click.stop="open = !open" title="Expand / collapse" class="p-1 -m-1 cursor-pointer fas fa-chevron-down text-[10px] {{ $chevronClass }} transition-transform duration-200" :class="{'rotate-180': open}"></i>
                 </button>
 
                 <div
@@ -271,7 +271,7 @@
                     <button
                         type="button"
                         title="Asset Financials"
-                        @click="if (sidebarCollapsed) { window.location.href = '{{ route('financials.expenses') }}'; } else { open = !open; }"
+                        @click="window.location.href = '{{ route('financials.expenses') }}'"
                         :class="sidebarCollapsed ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2'"
                         class="w-full flex items-center rounded-lg text-xs font-bold uppercase tracking-wider transition-colors select-none text-left {{ $headerClass($isFinancialsActive) }}"
                     >
@@ -279,7 +279,7 @@
                             <i class="fas fa-coins w-5 text-center {{ $headerIconClass($isFinancialsActive) }}"></i>
                             <span x-show="!sidebarCollapsed" class="truncate">Asset Financials</span>
                         </div>
-                        <i x-show="!sidebarCollapsed" class="fas fa-chevron-down text-[10px] {{ $chevronClass }} transition-transform duration-200" :class="{'rotate-180': open}"></i>
+                        <i x-show="!sidebarCollapsed" @click.stop="open = !open" title="Expand / collapse" class="p-1 -m-1 cursor-pointer fas fa-chevron-down text-[10px] {{ $chevronClass }} transition-transform duration-200" :class="{'rotate-180': open}"></i>
                     </button>
 
                     <div
@@ -331,7 +331,7 @@
                 <button
                     type="button"
                     title="Tracking & Reporting"
-                    @click="if (sidebarCollapsed) { window.location.href = '{{ route('asset-history.index') }}'; } else { open = !open; }"
+                    @click="window.location.href = '{{ route('asset-history.index') }}'"
                     :class="sidebarCollapsed ? 'justify-center px-2 py-2.5' : 'justify-between gap-3 px-3 py-2'"
                     class="w-full flex items-center rounded-lg text-xs font-bold uppercase tracking-normal transition-colors select-none text-left {{ $headerClass($isTrackingActive) }}"
                 >
@@ -339,7 +339,7 @@
                         <i class="fas fa-chart-pie w-5 text-center shrink-0 {{ $headerIconClass($isTrackingActive) }}"></i>
                         <span x-show="!sidebarCollapsed" class="whitespace-nowrap">Tracking & Reporting</span>
                     </div>
-                    <i x-show="!sidebarCollapsed" class="fas fa-chevron-down text-[10px] ml-2 shrink-0 {{ $chevronClass }} transition-transform duration-200" :class="{'rotate-180': open}"></i>
+                    <i x-show="!sidebarCollapsed" @click.stop="open = !open" title="Expand / collapse" class="p-1 -m-1 cursor-pointer fas fa-chevron-down text-[10px] ml-2 shrink-0 {{ $chevronClass }} transition-transform duration-200" :class="{'rotate-180': open}"></i>
                 </button>
 
                 <div
@@ -403,7 +403,7 @@
                     <button
                         type="button"
                         title="Administration"
-                        @click="if (sidebarCollapsed) { window.location.href = '{{ route('users.index') }}'; } else { open = !open; }"
+                        @click="window.location.href = '{{ route('users.index') }}'"
                         :class="sidebarCollapsed ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2'"
                         class="w-full flex items-center rounded-lg text-xs font-bold uppercase tracking-wider transition-colors select-none text-left {{ $headerClass($isAdminActive) }}"
                     >
@@ -411,7 +411,7 @@
                             <i class="fas fa-sliders w-5 text-center {{ $headerIconClass($isAdminActive) }}"></i>
                             <span x-show="!sidebarCollapsed" class="truncate">Administration</span>
                         </div>
-                        <i x-show="!sidebarCollapsed" class="fas fa-chevron-down text-[10px] {{ $chevronClass }} transition-transform duration-200" :class="{'rotate-180': open}"></i>
+                        <i x-show="!sidebarCollapsed" @click.stop="open = !open" title="Expand / collapse" class="p-1 -m-1 cursor-pointer fas fa-chevron-down text-[10px] {{ $chevronClass }} transition-transform duration-200" :class="{'rotate-180': open}"></i>
                     </button>
 
                     <div
