@@ -36,8 +36,8 @@ class ReportController extends Controller
                 'icon'        => 'truck',
             ],
             'maintenance_overdue' => [
-                'title'       => 'Maintenance & Work Orders',
-                'description' => 'Scheduled, pending, and in-progress preventive maintenance work orders.',
+                'title'       => 'Maintenance',
+                'description' => 'Scheduled, pending, and in-progress preventive maintenance records.',
                 'icon'        => 'wrench',
             ],
             'maintenance_expenses' => [
@@ -232,7 +232,7 @@ class ReportController extends Controller
                 break;
 
             case 'maintenance_overdue':
-                fputcsv($handle, ['Work Order #', 'Asset Code', 'Asset Name', 'Maintenance Type', 'Priority', 'Status', 'Scheduled Date', 'Assigned Technician', 'Est. Cost (PHP)']);
+                fputcsv($handle, ['Maintenance #', 'Asset Code', 'Asset Name', 'Maintenance Type', 'Priority', 'Status', 'Scheduled Date', 'Assigned Technician', 'Est. Cost (PHP)']);
                 Maintenance::with(['asset', 'assignedUser'])->whereIn('status', ['scheduled', 'pending', 'in_progress'])->chunk(200, function ($records) use ($handle) {
                     foreach ($records as $m) {
                         fputcsv($handle, [
@@ -248,7 +248,7 @@ class ReportController extends Controller
                 break;
 
             case 'maintenance_expenses':
-                fputcsv($handle, ['Work Order #', 'Asset Code', 'Asset Name', 'Type', 'Cost (PHP)', 'Parts Used', 'Completed Date', 'Assigned Technician']);
+                fputcsv($handle, ['Maintenance #', 'Asset Code', 'Asset Name', 'Type', 'Cost (PHP)', 'Parts Used', 'Completed Date', 'Assigned Technician']);
                 Maintenance::with(['asset', 'assignedUser'])->where('status', 'completed')->chunk(200, function ($records) use ($handle) {
                     foreach ($records as $m) {
                         fputcsv($handle, [
@@ -399,7 +399,7 @@ class ReportController extends Controller
             ],
             'maintenance_overdue' => [
                 [
-                    'label'   => 'Open Work Orders',
+                    'label'   => 'Open Maintenance',
                     'value'   => number_format(Maintenance::whereIn('status', ['scheduled', 'pending', 'in_progress'])->count()),
                     'icon'    => 'fas fa-wrench',
                     'color'   => 'amber',
@@ -433,7 +433,7 @@ class ReportController extends Controller
                     'value'   => number_format(Maintenance::where('status', 'completed')->count()),
                     'icon'    => 'fas fa-clipboard-check',
                     'color'   => 'blue',
-                    'subtext' => 'Finished work orders',
+                    'subtext' => 'Finished maintenance',
                 ],
                 [
                     'label'   => 'Average Cost / Repair',

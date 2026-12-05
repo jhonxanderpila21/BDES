@@ -273,7 +273,7 @@ class MaintenanceController extends Controller
     {
         $user = $request->user();
         if (!$user || $user->isViewer() || $user->hasRole('viewer', 'staff')) {
-            abort(403, 'Unauthorized. Maintenance and work order management is restricted for staff members.');
+            abort(403, 'Unauthorized. Maintenance management is restricted for staff members.');
         }
     }
 
@@ -428,14 +428,14 @@ class MaintenanceController extends Controller
 
             if ($asset && $validated['status'] === 'in_progress') {
                 if (AssetLifecycleService::canTransition($asset, AssetLifecycleService::STATUS_UNDER_MAINTENANCE)) {
-                    AssetLifecycleService::transition($asset, AssetLifecycleService::STATUS_UNDER_MAINTENANCE, "Work order [{$created->work_order_number}] started.");
+                    AssetLifecycleService::transition($asset, AssetLifecycleService::STATUS_UNDER_MAINTENANCE, "Maintenance [{$created->work_order_number}] started.");
                 }
             }
 
             AuditTrailService::log(
                 'created',
                 $created,
-                "Work Order [{$created->work_order_number}] ({$created->type}) opened for asset [{$asset?->code}].",
+                "Maintenance [{$created->work_order_number}] ({$created->type}) opened for asset [{$asset?->code}].",
                 null,
                 $created->only(['work_order_number', 'asset_id', 'type', 'priority', 'status', 'cost'])
             );
@@ -444,7 +444,7 @@ class MaintenanceController extends Controller
         });
 
         return redirect()->route('maintenance.index', ['tab' => 'logs'])
-            ->with('success', "Work Order [{$maintenance->work_order_number}] successfully created!");
+            ->with('success', "Maintenance [{$maintenance->work_order_number}] successfully created!");
     }
 
     /**
@@ -537,7 +537,7 @@ class MaintenanceController extends Controller
             if ($asset) {
                 if ($validated['status'] === 'in_progress' && $asset->status !== AssetLifecycleService::STATUS_UNDER_MAINTENANCE) {
                     if (AssetLifecycleService::canTransition($asset, AssetLifecycleService::STATUS_UNDER_MAINTENANCE)) {
-                        AssetLifecycleService::transition($asset, AssetLifecycleService::STATUS_UNDER_MAINTENANCE, "Work order [{$maintenance->work_order_number}] in progress.");
+                        AssetLifecycleService::transition($asset, AssetLifecycleService::STATUS_UNDER_MAINTENANCE, "Maintenance [{$maintenance->work_order_number}] in progress.");
                     }
                 } elseif ($validated['status'] === 'completed' && $asset->status === AssetLifecycleService::STATUS_UNDER_MAINTENANCE) {
                     $hasOther = Maintenance::where('asset_id', $asset->id)
@@ -546,7 +546,7 @@ class MaintenanceController extends Controller
                         ->exists();
 
                     if (!$hasOther && AssetLifecycleService::canTransition($asset, AssetLifecycleService::STATUS_AVAILABLE)) {
-                        AssetLifecycleService::transition($asset, AssetLifecycleService::STATUS_AVAILABLE, "Work order [{$maintenance->work_order_number}] completed.");
+                        AssetLifecycleService::transition($asset, AssetLifecycleService::STATUS_AVAILABLE, "Maintenance [{$maintenance->work_order_number}] completed.");
                     }
                 }
             }
@@ -554,14 +554,14 @@ class MaintenanceController extends Controller
             AuditTrailService::log(
                 'updated',
                 $maintenance,
-                "Work Order [{$maintenance->work_order_number}] updated.",
+                "Maintenance [{$maintenance->work_order_number}] updated.",
                 $oldValues,
                 $newValues
             );
         });
 
         return redirect()->route('maintenance.index', ['tab' => 'logs'])
-            ->with('success', "Work Order [{$maintenance->work_order_number}] successfully updated!");
+            ->with('success', "Maintenance [{$maintenance->work_order_number}] successfully updated!");
     }
 
     /**
@@ -657,7 +657,7 @@ class MaintenanceController extends Controller
                         AssetLifecycleService::transition(
                             $asset,
                             $finalStatus,
-                            "Work Order [{$maintenance->work_order_number}] completed. Condition verified as '{$finalCondition}'. Status set to '" . (AssetLifecycleService::statuses()[$finalStatus] ?? $finalStatus) . "'." . ($verificationNotes ? " Notes: {$verificationNotes}" : "")
+                            "Maintenance [{$maintenance->work_order_number}] completed. Condition verified as '{$finalCondition}'. Status set to '" . (AssetLifecycleService::statuses()[$finalStatus] ?? $finalStatus) . "'." . ($verificationNotes ? " Notes: {$verificationNotes}" : "")
                         );
                     } else {
                         $asset->status = $finalStatus;
@@ -669,7 +669,7 @@ class MaintenanceController extends Controller
             AuditTrailService::log(
                 'status_changed',
                 $maintenance,
-                "Work Order [{$maintenance->work_order_number}] verified and completed. Final Condition: {$finalCondition}, Status: {$finalStatus}, Cost: â‚±" . number_format($maintenance->cost ?? 0, 2),
+                "Maintenance [{$maintenance->work_order_number}] verified and completed. Final Condition: {$finalCondition}, Status: {$finalStatus}, Cost: ₱" . number_format($maintenance->cost ?? 0, 2),
                 ['status' => 'in_progress'],
                 [
                     'status' => 'completed',
@@ -682,7 +682,7 @@ class MaintenanceController extends Controller
         });
 
         return redirect()->route('maintenance.index', ['tab' => 'logs'])
-            ->with('success', "Work Order [{$maintenance->work_order_number}] verified and successfully completed!");
+            ->with('success', "Maintenance [{$maintenance->work_order_number}] verified and successfully completed!");
     }
 
     /**
@@ -703,13 +703,13 @@ class MaintenanceController extends Controller
                 $this->adjustInventoryStock($part->inventory_type, $part->inventory_id, $part->quantity, 'restore');
             }
 
-            AuditTrailService::log('deleted', $maintenance, "Work Order [{$woNumber}] deleted.");
+            AuditTrailService::log('deleted', $maintenance, "Maintenance [{$woNumber}] deleted.");
             $maintenance->delete();
 
             if ($status === 'in_progress' && $asset && $asset->status === AssetLifecycleService::STATUS_UNDER_MAINTENANCE) {
                 $hasOther = Maintenance::where('asset_id', $asset->id)->where('status', 'in_progress')->exists();
                 if (!$hasOther && AssetLifecycleService::canTransition($asset, AssetLifecycleService::STATUS_AVAILABLE)) {
-                    AssetLifecycleService::transition($asset, AssetLifecycleService::STATUS_AVAILABLE, "Active work order [{$woNumber}] was deleted.");
+                    AssetLifecycleService::transition($asset, AssetLifecycleService::STATUS_AVAILABLE, "Active maintenance [{$woNumber}] was deleted.");
                 }
             }
         });
@@ -854,7 +854,7 @@ class MaintenanceController extends Controller
                 ? User::whereIn('id', $personnel)->pluck('name')->implode(', ')
                 : 'None';
 
-            $notesText = "Work Order [{$maintenance->work_order_number}] confirmed by " . auth()->user()->name . ". Assigned personnel: " . $personnelNames;
+            $notesText = "Maintenance [{$maintenance->work_order_number}] confirmed by " . auth()->user()->name . ". Assigned personnel: " . $personnelNames;
             if (!empty($validated['notes'])) {
                 $notesText .= ". Notes: " . $validated['notes'];
             }
@@ -868,7 +868,7 @@ class MaintenanceController extends Controller
             );
         });
 
-        return redirect()->back()->with('success', "Work Order [{$maintenance->work_order_number}] confirmed and personnel assigned successfully.");
+        return redirect()->back()->with('success', "Maintenance [{$maintenance->work_order_number}] confirmed and personnel assigned successfully.");
     }
 
     /**
@@ -900,10 +900,10 @@ class MaintenanceController extends Controller
             AuditTrailService::log(
                 'personnel_assigned',
                 $maintenance,
-                "Assigned personnel updated for Work Order [{$maintenance->work_order_number}]: {$personnelNames}" . (!empty($validated['notes']) ? " - Notes: {$validated['notes']}" : "")
+                "Assigned personnel updated for Maintenance [{$maintenance->work_order_number}]: {$personnelNames}" . (!empty($validated['notes']) ? " - Notes: {$validated['notes']}" : "")
             );
         });
 
-        return redirect()->back()->with('success', "Personnel assigned to Work Order [{$maintenance->work_order_number}] successfully updated.");
+        return redirect()->back()->with('success', "Personnel assigned to Maintenance [{$maintenance->work_order_number}] successfully updated.");
     }
 }

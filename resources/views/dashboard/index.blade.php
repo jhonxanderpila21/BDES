@@ -32,7 +32,7 @@
                 </a>
                 <a href="{{ route('maintenance.index', ['tab' => 'logs']) }}" class="inline-flex items-center gap-2 px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold shadow-sm transition-colors">
                     <i class="fas fa-screwdriver-wrench"></i>
-                    <span>Work Orders</span>
+                    <span>Maintenance</span>
                 </a>
             @endif
             @if(auth()->check() && auth()->user()->isAdmin())
@@ -183,7 +183,7 @@
                     <div class="bg-white p-4 rounded-xl border border-[#F59E0B]/30 shadow-sm space-y-2">
                         <div class="flex items-center justify-between">
                             <span class="font-bold text-[#B45309] flex items-center gap-1.5">
-                                <i class="fas fa-wrench"></i> Pending Work Orders ({{ $attentionItems['overdue_maintenance']->count() }})
+                                <i class="fas fa-wrench"></i> Pending Maintenance ({{ $attentionItems['overdue_maintenance']->count() }})
                             </span>
                             <a href="{{ route('maintenance.index', ['tab' => 'logs']) }}" class="text-[#2563EB] hover:underline font-medium">View</a>
                         </div>
@@ -353,7 +353,7 @@
                         @else
                             <div class="p-2.5 rounded-xl bg-[#FAFAF9] border border-[#E5E7EB] text-xs text-[#6B7280] flex items-center gap-2">
                                 <i class="fas fa-circle-check text-[#2563EB]"></i>
-                                <span>No pending or overdue maintenance work orders.</span>
+                                <span>No pending or overdue maintenance records.</span>
                             </div>
                         @endif
                     </div>

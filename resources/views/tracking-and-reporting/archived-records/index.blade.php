@@ -37,7 +37,7 @@
             :href="route('archived-records.index', ['module' => 'assets'])"
         />
         <x-kpi-card
-            title="Archived Work Orders"
+            title="Archived Maintenance"
             :value="number_format($metrics['archived_work_orders'])"
             icon="fas fa-screwdriver-wrench"
             color="purple"

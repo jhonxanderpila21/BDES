@@ -57,7 +57,7 @@ class NotificationService
                 if ($isOverdue || $isDueSoon || $isExplicitHigh) {
                     $id = 'maint-' . $m->id;
                     $priority = ($isOverdue || $isExplicitHigh) ? 'high' : 'medium';
-                    $badgeText = $isOverdue ? 'Overdue Work Order' : ($isExplicitHigh ? 'High Priority' : 'Due Soon');
+                    $badgeText = $isOverdue ? 'Overdue Maintenance' : ($isExplicitHigh ? 'High Priority' : 'Due Soon');
                     $assetName = $m->asset?->name ?? 'Equipment';
                     $assetCode = $m->asset?->code ? " ({$m->asset->code})" : '';
 

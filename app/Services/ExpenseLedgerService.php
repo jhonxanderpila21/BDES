@@ -166,7 +166,7 @@ class ExpenseLedgerService
                     'unit_cost'      => $cost,
                     'total_cost'     => $cost,
                     'recorded_by'    => $m->technician ?: ($m->assignedUser?->name ?? 'Maintenance Officer'),
-                    'notes'          => $m->notes ?: ($m->parts_used ? 'Parts: ' . $m->parts_used : 'Servicing work order'),
+                    'notes'          => $m->notes ?: ($m->parts_used ? 'Parts: ' . $m->parts_used : 'Servicing maintenance'),
                     'receipts'       => $m->receipts ?? collect(),
                     'receipts_count' => ($m->receipts ?? collect())->count(),
                     'route'          => route('maintenance.index', ['search' => $m->work_order_number ?: ($m->asset?->name ?? '')]),

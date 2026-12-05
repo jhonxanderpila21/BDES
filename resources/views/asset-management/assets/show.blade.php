@@ -513,11 +513,11 @@
                 <div class="space-y-3">
                     <div class="flex items-center justify-between border-b border-gray-100 pb-2">
                         <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
-                            <i class="fas fa-screwdriver-wrench text-amber-600"></i> Service & Work Orders
+                            <i class="fas fa-screwdriver-wrench text-amber-600"></i> Service & Maintenance
                         </h3>
                         @if(!$isReadOnlyStaff)
                             <a href="{{ route('maintenance.create', ['asset_id' => $asset->id]) }}" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-colors">
-                                <i class="fas fa-plus mr-1"></i> New Work Order
+                                <i class="fas fa-plus mr-1"></i> New Maintenance
                             </a>
                         @endif
                     </div>
@@ -527,7 +527,7 @@
                             <table class="w-full text-left text-sm border-collapse">
                                 <thead class="bg-gray-50 text-gray-600 text-xs uppercase font-semibold border-b border-gray-200">
                                     <tr>
-                                        <th class="px-4 py-3 text-left">Work Order #</th>
+                                        <th class="px-4 py-3 text-left">Maintenance #</th>
                                         <th class="px-4 py-3 text-left">Task & Description</th>
                                         <th class="px-4 py-3 text-center">Priority</th>
                                         <th class="px-4 py-3 text-left">Technician</th>
@@ -583,7 +583,7 @@
                             </table>
                         </div>
                     @else
-                        <p class="text-xs text-gray-400 italic py-3">No maintenance work orders logged for this equipment.</p>
+                        <p class="text-xs text-gray-400 italic py-3">No maintenance records logged for this equipment.</p>
                     @endif
                 </div>
 
