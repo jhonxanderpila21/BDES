@@ -617,16 +617,16 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <x-form-group label="Condition" required>
-                    <select name="condition" id="edit_asset_condition" required onchange="const m = {excellent:'available', good:'deployed', fair:'under_maintenance', poor:'out_of_service'}; if(m[this.value]) document.getElementById('edit_asset_status').value = m[this.value];" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                    <select name="condition" id="edit_asset_condition" required onchange="const m = {excellent:'available', good:'available', fair:'under_maintenance', poor:'out_of_service'}; if(m[this.value] && document.getElementById('edit_asset_status').value !== 'deployed') document.getElementById('edit_asset_status').value = m[this.value];" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
                         <option value="excellent">Excellent (Available)</option>
-                        <option value="good">Good (Deployed in Field)</option>
+                        <option value="good">Good (Available)</option>
                         <option value="fair">Fair (Under Maintenance)</option>
                         <option value="poor">Poor (Out of Service)</option>
                     </select>
                 </x-form-group>
 
                 <x-form-group label="Operational Status" required>
-                    <select name="status" id="edit_asset_status" required onchange="const r = {available:'excellent', deployed:'good', under_maintenance:'fair', out_of_service:'poor'}; if(r[this.value]) document.getElementById('edit_asset_condition').value = r[this.value];" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                    <select name="status" id="edit_asset_status" required onchange="const r = {under_maintenance:'fair', out_of_service:'poor'}; if(r[this.value]) document.getElementById('edit_asset_condition').value = r[this.value];" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
                         <option value="available">Available</option>
                         <option value="deployed">Deployed in Field</option>
                         <option value="under_maintenance">Under Maintenance</option>

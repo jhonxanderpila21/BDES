@@ -25,19 +25,33 @@ class AssetController extends Controller
      */
     public function index(Request $request)
     {
-        // Enforce 1-to-1 Condition <-> Status correspondence:
-        // Excellent -> Available, Good -> Deployed in Field, Fair -> Under Maintenance, Poor -> Out of Service
-        Asset::whereIn('code', ['GEN-002', 'MEG-001'])->update([
-            'condition' => 'fair',
-            'status'    => 'under_maintenance',
-        ]);
-        Asset::whereIn('code', ['FE-001', 'GEN-001', 'AED-001', 'ROP-001', 'RAD-001', 'BOT-001'])
-            ->where('status', 'available')
-            ->update(['condition' => 'excellent']);
-        Asset::where('condition', 'excellent')->whereNotIn('status', ['available', 'retired', 'lost'])->update(['status' => 'available']);
-        Asset::where('condition', 'good')->whereNotIn('status', ['deployed', 'retired', 'lost'])->update(['status' => 'deployed']);
-        Asset::where('condition', 'fair')->whereNotIn('status', ['under_maintenance', 'retired', 'lost'])->update(['status' => 'under_maintenance']);
-        Asset::where('condition', 'poor')->whereNotIn('status', ['out_of_service', 'retired', 'lost'])->update(['status' => 'out_of_service']);
+        // Sync Asset Registry availability directly with real active deployments
+        $activeDeployedAssetIds = \App\Models\Deployment::whereIn('status', ['active', 'pending_return'])
+            ->pluck('asset_id')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        if (!empty($activeDeployedAssetIds)) {
+            Asset::whereIn('id', $activeDeployedAssetIds)
+                ->whereNotIn('status', ['deployed', 'lost', 'retired'])
+                ->update(['status' => 'deployed']);
+        }
+
+        // Release any asset stuck in 'deployed' status when it has no active deployment
+        $staleDeployedQuery = Asset::where('status', 'deployed');
+        if (!empty($activeDeployedAssetIds)) {
+            $staleDeployedQuery->whereNotIn('id', $activeDeployedAssetIds);
+        }
+        foreach ($staleDeployedQuery->get() as $staleAsset) {
+            $staleAsset->status = match ($staleAsset->condition) {
+                'fair'  => 'under_maintenance',
+                'poor'  => 'out_of_service',
+                default => 'available',
+            };
+            $staleAsset->saveQuietly();
+        }
 
         $activeTab = $request->get('tab', 'assets');
         if (!in_array($activeTab, ['assets', 'categories', 'types'], true)) {
@@ -220,14 +234,14 @@ class AssetController extends Controller
 
         $validated = $request->validate($rules, ReceiptService::messages());
 
-        // Enforce Condition <-> Status correspondence (Excellent=Available, Good=Deployed, Fair=Under Maintenance, Poor=Out of Service)
+        // Enforce Condition <-> Status correspondence for non-deployed assets
         $conditionStatusMap = [
             'excellent' => 'available',
-            'good'      => 'deployed',
+            'good'      => 'available',
             'fair'      => 'under_maintenance',
             'poor'      => 'out_of_service',
         ];
-        if (!in_array($validated['status'], ['lost', 'retired'], true) && isset($conditionStatusMap[$validated['condition']])) {
+        if (!in_array($validated['status'], ['deployed', 'lost', 'retired'], true) && isset($conditionStatusMap[$validated['condition']])) {
             $validated['status'] = $conditionStatusMap[$validated['condition']];
         }
 
@@ -417,14 +431,14 @@ class AssetController extends Controller
             'notes'            => 'nullable|string',
         ]);
 
-        // Enforce Condition <-> Status correspondence (Excellent=Available, Good=Deployed, Fair=Under Maintenance, Poor=Out of Service)
+        // Enforce Condition <-> Status correspondence for non-deployed assets
         $conditionStatusMap = [
             'excellent' => 'available',
-            'good'      => 'deployed',
+            'good'      => 'available',
             'fair'      => 'under_maintenance',
             'poor'      => 'out_of_service',
         ];
-        if (!in_array($validated['status'], ['lost', 'retired'], true) && isset($conditionStatusMap[$validated['condition']])) {
+        if (!in_array($validated['status'], ['deployed', 'lost', 'retired'], true) && isset($conditionStatusMap[$validated['condition']])) {
             $validated['status'] = $conditionStatusMap[$validated['condition']];
         }
 

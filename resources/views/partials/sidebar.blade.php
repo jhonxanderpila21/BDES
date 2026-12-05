@@ -224,10 +224,20 @@
                         <a
                             href="{{ route('deployment.index') }}"
                             title="Deployments & Returns"
-                            class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md transition-colors text-xs font-medium {{ $linkClass($isActive('deployment.*') || $isActive('returns.*')) }}"
+                            class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md transition-colors text-xs font-medium {{ $linkClass(($isActive('deployment.*') && !$isActive('deployment.history')) || $isActive('returns.*')) }}"
                         >
-                            <i class="fas fa-truck-ramp-box w-4 text-center {{ $iconClass($isActive('deployment.*') || $isActive('returns.*')) }}"></i>
+                            <i class="fas fa-truck-ramp-box w-4 text-center {{ $iconClass(($isActive('deployment.*') && !$isActive('deployment.history')) || $isActive('returns.*')) }}"></i>
                             <span>Deployments & Returns</span>
+                        </a>
+
+                        {{-- Deployment & Return History --}}
+                        <a
+                            href="{{ route('deployment.history') }}"
+                            title="Deployment & Return History"
+                            class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md transition-colors text-xs font-medium {{ $linkClass($isActive('deployment.history')) }}"
+                        >
+                            <i class="fas fa-clock-rotate-left w-4 text-center {{ $iconClass($isActive('deployment.history')) }}"></i>
+                            <span>Deployment & Return History</span>
                         </a>
                     @endif
 

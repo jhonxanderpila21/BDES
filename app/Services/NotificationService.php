@@ -29,6 +29,13 @@ class NotificationService
     public const CACHE_READ_PREFIX = 'bdes_read_notifs_user_';
 
     /**
+     * Per-request in-memory cache of compiled notifications keyed by user ID.
+     *
+     * @var array<string, Collection<int, array>>
+     */
+    protected static array $requestCache = [];
+
+    /**
      * Retrieve all real operational notifications compiled from application models.
      *
      * @param string|null $categoryFilter Optional category filter (e.g. 'maintenance', 'deployment', 'inspection', 'reported_asset')
@@ -36,9 +43,35 @@ class NotificationService
      */
     public function getAllNotifications(?string $categoryFilter = null): Collection
     {
+        $cacheKey = (string) (auth()->id() ?? 'guest');
+
+        if (!isset(static::$requestCache[$cacheKey])) {
+            static::$requestCache[$cacheKey] = $this->buildAllNotifications();
+        }
+
+        $sorted = static::$requestCache[$cacheKey];
+
+        if ($categoryFilter && $categoryFilter !== 'all') {
+            if ($categoryFilter === 'unread') {
+                return $sorted->where('is_read', false)->values();
+            }
+
+            return $sorted->where('category', $categoryFilter)->values();
+        }
+
+        return $sorted;
+    }
+
+    /**
+     * Compile all operational notifications from application models.
+     *
+     * @return Collection<int, array>
+     */
+    protected function buildAllNotifications(): Collection
+    {
         $notifications = collect();
         $today = Carbon::today();
-        $readIds = $this->getReadNotificationIds();
+        $readMap = array_flip($this->getReadNotificationIds());
 
         try {
             // 1. Maintenance Work Orders (Overdue & Due within 7 days)
@@ -83,7 +116,7 @@ class NotificationService
                         'timestamp' => $scheduled->diffForHumans(),
                         'date' => $scheduled,
                         'is_today' => $scheduled->isToday(),
-                        'is_read' => in_array($id, $readIds, true),
+                        'is_read' => isset($readMap[$id]),
                     ]);
                 }
             }
@@ -125,7 +158,7 @@ class NotificationService
                         'timestamp' => $returnDate->diffForHumans(),
                         'date' => $returnDate,
                         'is_today' => $returnDate->isToday(),
-                        'is_read' => in_array($id, $readIds, true),
+                        'is_read' => isset($readMap[$id]),
                     ]);
                 }
             }
@@ -163,7 +196,7 @@ class NotificationService
                     'timestamp' => $dueDate ? $dueDate->diffForHumans() : 'Due now',
                     'date' => $dueDate ?? $today,
                     'is_today' => $dueDate ? $dueDate->isToday() : false,
-                    'is_read' => in_array($id, $readIds, true),
+                    'is_read' => isset($readMap[$id]),
                 ]);
             }
 
@@ -202,7 +235,7 @@ class NotificationService
                     'timestamp' => $inspDate->diffForHumans(),
                     'date' => $inspDate,
                     'is_today' => $inspDate->isToday(),
-                    'is_read' => in_array($id, $readIds, true),
+                    'is_read' => isset($readMap[$id]),
                 ]);
             }
 
@@ -240,7 +273,7 @@ class NotificationService
                     'timestamp' => $reportDate->diffForHumans(),
                     'date' => $reportDate,
                     'is_today' => $reportDate->isToday(),
-                    'is_read' => in_array($id, $readIds, true),
+                    'is_read' => isset($readMap[$id]),
                 ]);
             }
 
@@ -248,6 +281,7 @@ class NotificationService
             $recentAssets = Asset::with(['category', 'location'])
                 ->latest('created_at')
                 ->latest('id')
+                ->limit(100)
                 ->get();
 
             foreach ($recentAssets as $asset) {
@@ -274,7 +308,7 @@ class NotificationService
                     'timestamp' => $createdAt->diffForHumans(),
                     'date' => $createdAt,
                     'is_today' => $createdAt->isToday(),
-                    'is_read' => in_array($id, $readIds, true),
+                    'is_read' => isset($readMap[$id]),
                 ]);
             }
 
@@ -282,6 +316,7 @@ class NotificationService
             $recentLogs = AuditLog::with(['user', 'auditable'])
                 ->whereIn('event', ['deployed', 'returned', 'maintenance_started', 'maintenance_completed', 'retired'])
                 ->latest('created_at')
+                ->limit(100)
                 ->get();
 
             foreach ($recentLogs as $log) {
@@ -323,7 +358,7 @@ class NotificationService
                     'timestamp' => $logDate->diffForHumans(),
                     'date' => $logDate,
                     'is_today' => $logDate->isToday(),
-                    'is_read' => in_array($id, $readIds, true),
+                    'is_read' => isset($readMap[$id]),
                 ]);
             }
         } catch (Throwable $e) {
@@ -332,7 +367,7 @@ class NotificationService
         }
 
         // Sort unread first, then by newest date descending
-        $sorted = $notifications->sort(function ($a, $b) {
+        return $notifications->sort(function ($a, $b) {
             // Unread before read
             if ($a['is_read'] !== $b['is_read']) {
                 return $a['is_read'] ? 1 : -1;
@@ -340,16 +375,6 @@ class NotificationService
             // Date descending (newest notifications at the top)
             return $b['date'] <=> $a['date'];
         })->values();
-
-        if ($categoryFilter && $categoryFilter !== 'all') {
-            if ($categoryFilter === 'unread') {
-                $sorted = $sorted->where('is_read', false)->values();
-            } else {
-                $sorted = $sorted->where('category', $categoryFilter)->values();
-            }
-        }
-
-        return $sorted;
     }
 
     /**
@@ -402,6 +427,8 @@ class NotificationService
         if ($userId) {
             Cache::put(self::CACHE_READ_PREFIX . $userId, $ids, now()->addDays(60));
         }
+
+        static::$requestCache = [];
     }
 
     /**

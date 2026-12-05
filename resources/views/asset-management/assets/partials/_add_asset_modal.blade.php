@@ -136,10 +136,10 @@
                     name="condition"
                     id="add_asset_condition"
                     required
-                    onchange="const m = {excellent:'available', good:'deployed', fair:'under_maintenance', poor:'out_of_service'}; if(m[this.value]) document.getElementById('add_asset_status').value = m[this.value];"
+                    onchange="const m = {excellent:'available', good:'available', fair:'under_maintenance', poor:'out_of_service'}; if(m[this.value] && document.getElementById('add_asset_status').value !== 'deployed') document.getElementById('add_asset_status').value = m[this.value];"
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                 >
-                    @foreach(['excellent' => 'Excellent (Available)', 'good' => 'Good (Deployed in Field)', 'fair' => 'Fair (Under Maintenance)', 'poor' => 'Poor (Out of Service)'] as $val => $lbl)
+                    @foreach(['excellent' => 'Excellent (Available)', 'good' => 'Good (Available)', 'fair' => 'Fair (Under Maintenance)', 'poor' => 'Poor (Out of Service)'] as $val => $lbl)
                         <option value="{{ $val }}" {{ old('condition', 'excellent') === $val ? 'selected' : '' }}>
                             {{ $lbl }}
                         </option>
@@ -148,7 +148,7 @@
             </x-form-group>
 
             <x-form-group label="Status" required>
-                <select name="status" id="add_asset_status" required onchange="const r = {available:'excellent', deployed:'good', under_maintenance:'fair', out_of_service:'poor'}; if(r[this.value]) document.getElementById('add_asset_condition').value = r[this.value];" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+                <select name="status" id="add_asset_status" required onchange="const r = {under_maintenance:'fair', out_of_service:'poor'}; if(r[this.value]) document.getElementById('add_asset_condition').value = r[this.value];" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
                     <option value="available" {{ old('status', 'available') === 'available' ? 'selected' : '' }}>Available</option>
                     <option value="deployed" {{ old('status') === 'deployed' ? 'selected' : '' }}>Deployed in Field</option>
                     <option value="under_maintenance" {{ old('status') === 'under_maintenance' ? 'selected' : '' }}>Under Maintenance</option>
