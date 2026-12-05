@@ -7,8 +7,11 @@
         method="POST" 
         enctype="multipart/form-data"
         x-data="{
-            cost: {{ old('acquisition_cost', 0) ?: 0 }},
+            cost: @js(old('acquisition_cost', '')),
             qty: {{ old('quantity', 1) ?: 1 }},
+            get isDepreciable() {
+                return (parseFloat(this.cost) || 0) >= 50000;
+            },
             get totalCost() {
                 const c = parseFloat(this.cost) || 0;
                 const q = parseInt(this.qty) || 1;
@@ -224,6 +227,37 @@
                 </x-form-group>
             </div>
 
+            {{-- Conditional Lifespan (Only shown & required when Cost >= ₱50,000) --}}
+            <div x-show="isDepreciable" x-cloak x-transition class="p-3.5 bg-blue-50/70 border border-blue-200 rounded-lg space-y-2">
+                <div class="flex items-center justify-between">
+                    <label for="asset_form_useful_life_years" class="block text-sm font-medium text-gray-800">
+                        Estimated Lifespan (Years) <span class="text-red-500">*</span>
+                    </label>
+                    <span class="text-[11px] font-semibold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
+                        Capitalized PPE (₱50,000+)
+                    </span>
+                </div>
+                <input
+                    type="number"
+                    id="asset_form_useful_life_years"
+                    name="useful_life_years"
+                    min="1"
+                    max="50"
+                    step="1"
+                    value="{{ old('useful_life_years') }}"
+                    placeholder="e.g., 5, 7, or 10"
+                    :required="isDepreciable"
+                    :disabled="!isDepreciable"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                >
+                @error('useful_life_years')
+                    <p class="text-xs text-red-600 font-medium">{{ $message }}</p>
+                @enderror
+                <p class="text-[11px] text-blue-700">
+                    Required for assets costing ₱50,000.00 and above to compute straight-line depreciation.
+                </p>
+            </div>
+
             {{-- Live Total Cost Calculation --}}
             <div class="flex items-center justify-between pt-2 border-t border-gray-200 text-sm">
                 <span class="text-gray-600 font-medium">
@@ -273,6 +307,7 @@
             serial_number: document.getElementById('asset_form_serial_number')?.value || '',
             manufacturer: document.getElementById('asset_form_manufacturer')?.value || '',
             purchase_date: document.getElementById('asset_form_purchase_date')?.value || '',
+            useful_life_years: document.getElementById('asset_form_useful_life_years')?.value || '',
             notes: document.getElementById('asset_form_notes')?.value || '',
         };
         sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
@@ -291,6 +326,9 @@
             }
             if (draft.manufacturer && !document.getElementById('asset_form_manufacturer').value) {
                 document.getElementById('asset_form_manufacturer').value = draft.manufacturer;
+            }
+            if (draft.useful_life_years && document.getElementById('asset_form_useful_life_years') && !document.getElementById('asset_form_useful_life_years').value) {
+                document.getElementById('asset_form_useful_life_years').value = draft.useful_life_years;
             }
             if (draft.notes && !document.getElementById('asset_form_notes').value) {
                 document.getElementById('asset_form_notes').value = draft.notes;

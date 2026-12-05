@@ -54,7 +54,7 @@ class PhilippineAccountingStandardTest extends TestCase
 
     public function test_equipment_below_threshold_classified_as_semi_expendable_with_zero_depreciation_and_salvage(): void
     {
-        // Add equipment with acquisition cost below ₱20,000
+        // Add equipment with acquisition cost below ₱50,000
         $response = $this->actingAs($this->inventoryOfficer)->post(route('assets.store'), [
             'name'             => 'Portable Water Pump',
             'category_id'      => $this->toolsCategory->id,
@@ -62,7 +62,7 @@ class PhilippineAccountingStandardTest extends TestCase
             'condition'        => 'good',
             'status'           => 'available',
             'purchase_date'    => Carbon::now()->subYears(2)->toDateString(),
-            'acquisition_cost' => '₱ 12,000.00', // Under ₱20k threshold
+            'acquisition_cost' => '₱ 12,000.00', // Under ₱50k threshold
         ]);
 
         $response->assertRedirect();
@@ -72,7 +72,7 @@ class PhilippineAccountingStandardTest extends TestCase
         // Enforce statutory rules
         $this->assertTrue($asset->is_semi_expendable);
         $this->assertFalse($asset->is_capitalized_ppe);
-        $this->assertEquals('Semi-Expendable Property (< ₱20,000)', $asset->coa_classification);
+        $this->assertEquals('Semi-Expendable Property (< ₱50,000)', $asset->coa_classification);
 
         // Salvage and depreciation MUST evaluate to zero
         $this->assertEquals(0.00, $asset->calculated_salvage_value);
@@ -88,15 +88,16 @@ class PhilippineAccountingStandardTest extends TestCase
 
     public function test_equipment_at_or_above_threshold_auto_calculates_10_percent_salvage_and_coa_useful_life(): void
     {
-        // Add tangible vehicle with acquisition cost ≥ ₱20,000 (Capitalized PPE)
+        // Add tangible vehicle with acquisition cost ≥ ₱50,000 (Capitalized PPE)
         $response = $this->actingAs($this->inventoryOfficer)->post(route('assets.store'), [
-            'name'             => 'Disaster Rescue Ambulance Van',
-            'category_id'      => $this->vehicleCategory->id,
-            'location_id'      => $this->depotLocation->id,
-            'condition'        => 'excellent',
-            'status'           => 'available',
-            'purchase_date'    => Carbon::now()->subYears(1)->toDateString(),
-            'acquisition_cost' => '120,000.00',
+            'name'              => 'Disaster Rescue Ambulance Van',
+            'category_id'       => $this->vehicleCategory->id,
+            'location_id'       => $this->depotLocation->id,
+            'condition'         => 'excellent',
+            'status'            => 'available',
+            'purchase_date'     => Carbon::now()->subYears(1)->toDateString(),
+            'acquisition_cost'  => '120,000.00',
+            'useful_life_years' => 7,
         ]);
 
         $response->assertRedirect();
@@ -106,7 +107,7 @@ class PhilippineAccountingStandardTest extends TestCase
         // Enforce Capitalized PPE status
         $this->assertTrue($asset->is_capitalized_ppe);
         $this->assertFalse($asset->is_semi_expendable);
-        $this->assertEquals('Capitalized PPE (₱20,000+)', $asset->coa_classification);
+        $this->assertEquals('Capitalized PPE (₱50,000+)', $asset->coa_classification);
 
         // Auto-computed 10% COA salvage value limit (₱120,000 * 10% = ₱12,000)
         $this->assertEquals(12000.00, $asset->calculated_salvage_value);
@@ -203,6 +204,55 @@ class PhilippineAccountingStandardTest extends TestCase
         $this->assertEquals(7500.00, $asset->calculated_salvage_value);
         $this->assertEquals(3750.00, $asset->depreciation_residual_value);
         $this->assertEquals(71250.00, $asset->depreciable_amount);
+    }
+
+    public function test_adding_asset_costing_50000_or_above_requires_useful_life_years(): void
+    {
+        $failResponse = $this->actingAs($this->inventoryOfficer)->post(route('assets.store'), [
+            'name'             => 'Heavy Duty Flood Pump',
+            'category_id'      => $this->toolsCategory->id,
+            'location_id'      => $this->depotLocation->id,
+            'condition'        => 'excellent',
+            'status'           => 'available',
+            'acquisition_cost' => '50000.00',
+        ]);
+
+        $failResponse->assertSessionHasErrors('useful_life_years');
+        $this->assertDatabaseMissing('assets', ['name' => 'Heavy Duty Flood Pump']);
+
+        $passResponse = $this->actingAs($this->inventoryOfficer)->post(route('assets.store'), [
+            'name'              => 'Heavy Duty Flood Pump',
+            'category_id'       => $this->toolsCategory->id,
+            'location_id'       => $this->depotLocation->id,
+            'condition'         => 'excellent',
+            'status'            => 'available',
+            'acquisition_cost'  => '50000.00',
+            'useful_life_years' => 10,
+        ]);
+
+        $passResponse->assertRedirect();
+        $asset = Asset::where('name', 'Heavy Duty Flood Pump')->firstOrFail();
+        $this->assertTrue($asset->is_capitalized_ppe);
+        $this->assertEquals(10, $asset->useful_life_years);
+    }
+
+    public function test_adding_asset_below_50000_does_not_require_useful_life_years_and_has_no_depreciation(): void
+    {
+        $response = $this->actingAs($this->inventoryOfficer)->post(route('assets.store'), [
+            'name'             => 'Medium Submersible Pump',
+            'category_id'      => $this->toolsCategory->id,
+            'location_id'      => $this->depotLocation->id,
+            'condition'        => 'excellent',
+            'status'           => 'available',
+            'purchase_date'    => Carbon::now()->subYears(2)->toDateString(),
+            'acquisition_cost' => '49999.99',
+        ]);
+
+        $response->assertRedirect();
+        $asset = Asset::where('name', 'Medium Submersible Pump')->firstOrFail();
+        $this->assertFalse($asset->is_capitalized_ppe);
+        $this->assertEquals(0.00, $asset->annual_depreciation);
+        $this->assertEquals(0.00, $asset->calculated_salvage_value);
     }
 }
 

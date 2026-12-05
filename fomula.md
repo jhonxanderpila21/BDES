@@ -4,13 +4,13 @@ This guide explains the exact formulas used in the **Depreciation Value** (`/fin
 
 ---
 
-## 1. Capitalization Rule (₱20,000.00 Threshold)
+## 1. Capitalization Rule (₱50,000.00 Threshold)
 
 Before computing depreciation or salvage value, the system checks the asset's **Purchase / Acquisition Cost**:
 
-- **Capitalized PPE (`Acquisition Cost >= ₱20,000.00`):**
+- **Capitalized PPE (`Acquisition Cost >= ₱50,000.00`):**
   Eligible for straight-line depreciation and salvage value.
-- **Semi-Expendable Property (`Acquisition Cost < ₱20,000.00`):**
+- **Semi-Expendable Property (`Acquisition Cost < ₱50,000.00`):**
   Does **not** depreciate and has **no** salvage value:
   - `Salvage Value = ₱0.00`
   - `Annual Depreciation = ₱0.00`
@@ -22,7 +22,7 @@ Before computing depreciation or salvage value, the system checks the asset's **
 
 ## 2. Salvage Value Records Formula (Depreciation Floor Limit)
 
-For Capitalized PPE (`>= ₱20,000.00`):
+For Capitalized PPE (`>= ₱50,000.00`):
 
 - **Standard 10% Rule (Default when no custom value is entered):**
   `Salvage Value = round(Acquisition Cost * 0.10, 2)`
@@ -30,7 +30,7 @@ For Capitalized PPE (`>= ₱20,000.00`):
 - **Custom Appraised Value (when a custom `salvage_value > 0` is entered):**
   `Salvage Value = round(min(Custom Salvage Value, Acquisition Cost), 2)`
 
-- **Semi-Expendable (`< ₱20,000.00`):**
+- **Semi-Expendable (`< ₱50,000.00`):**
   `Salvage Value = ₱0.00`
 
 *(Current Book Value cannot depreciate below this Salvage Value limit, and Accumulated Depreciation is capped at `AC − Salvage Value`.)*
@@ -39,7 +39,7 @@ For Capitalized PPE (`>= ₱20,000.00`):
 
 ## 3. Straight-Line Depreciation Value Formulas
 
-For Capitalized PPE (`>= ₱20,000.00`):
+For Capitalized PPE (`>= ₱50,000.00`):
 
 1. **Depreciation Residual Value (`RV`, 5%):**
    `RV = round(AC * 0.05, 2)`
@@ -117,7 +117,7 @@ Suppose a barangay purchases a generator for `₱150,000.00` with a `10`-year us
 ## 5. Basis & Sources
 
 ### Codebase Implementation
-- `app/Services/PhilippineAccountingStandardService.php` — Defines `CAPITALIZATION_THRESHOLD = 20000.00`, `DEFAULT_RESIDUAL_RATE = 0.10` (10% salvage limit), `DEPRECIATION_RESIDUAL_RATE = 0.05` (5% depreciation residual), `USEFUL_LIFE_SCHEDULE`, `calculateSalvageValue()`, `calculateDepreciationResidualValue()`, and `calculateDepreciableAmount()`.
+- `app/Services/PhilippineAccountingStandardService.php` — Defines `CAPITALIZATION_THRESHOLD = 50000.00`, `DEFAULT_RESIDUAL_RATE = 0.10` (10% salvage limit), `DEPRECIATION_RESIDUAL_RATE = 0.05` (5% depreciation residual), `USEFUL_LIFE_SCHEDULE`, `calculateSalvageValue()`, `calculateDepreciationResidualValue()`, and `calculateDepreciableAmount()`.
 - `app/Models/Asset.php` — Computes `calculated_salvage_value`, `depreciation_residual_value`, `depreciable_amount`, `annual_depreciation`, `monthly_depreciation`, `age_in_years`, `accumulated_depreciation`, and `current_book_value`.
 - `app/Http/Controllers/AssetDepreciationController.php` & `app/Http/Controllers/AssetSalvageController.php` — Aggregates the page totals and KPI cards.
 - `PHILIPPINE_GOVERNMENT_ACCOUNTING_STANDARD.md` — System accounting guide.
@@ -125,4 +125,4 @@ Suppose a barangay purchases a generator for `₱150,000.00` with a `10`-year us
 ### Accounting Standards Reference
 1. **COA Circular No. 2003-007** — Standard 10% residual/salvage value rule for tangible property, plant, and equipment (`DEFAULT_RESIDUAL_RATE = 0.10`).
 2. **Government Accounting Manual (GAM) for Local Government Units (LGUs), Volume I, Chapter 10** — Straight-line depreciation method (`(Cost - Salvage Value) / Useful Life`) and standard useful life schedules.
-3. **COA Circular No. 2022-004** (adapted in `PhilippineAccountingStandardService.php`) — Capitalization threshold framework separating Capitalized PPE from non-depreciable Semi-Expendable Property (configured in this system at `₱20,000.00` to cover barangay disaster response equipment).
+3. **COA Circular No. 2022-004** (adapted in `PhilippineAccountingStandardService.php`) — Capitalization threshold separating Capitalized PPE (`₱50,000.00+`) from non-depreciable Semi-Expendable Property (`< ₱50,000.00`).
