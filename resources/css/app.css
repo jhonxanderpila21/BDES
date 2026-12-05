@@ -192,3 +192,21 @@ select.p-4 {
     background-size: 1.15em 1.15em !important;
     background-repeat: no-repeat !important;
 }
+
+/* ==========================================================================
+   Pagination Controls: Dirty White Background + Solid Black Border
+   ========================================================================== */
+nav[aria-label="Pagination Navigation"] .bdes-page-btn {
+    background-color: #F5F5F0 !important;
+    border: 1px solid #000000 !important;
+    color: #000000 !important;
+}
+
+nav[aria-label="Pagination Navigation"] a.bdes-page-btn:hover {
+    background-color: #EAE8E1 !important;
+}
+
+nav[aria-label="Pagination Navigation"] .bdes-page-btn.bdes-page-active {
+    background-color: #E2E0D8 !important;
+    font-weight: 700 !important;
+}

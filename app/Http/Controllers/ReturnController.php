@@ -100,7 +100,7 @@ class ReturnController extends Controller
                     'poor' => 'out_of_service',
                     default => 'available',
                 };
-                $asset->condition = $asset->status === 'available' ? 'excellent' : $validated['condition'];
+                $asset->condition = $validated['condition'];
                 $asset->save();
             }
         });
@@ -144,7 +144,7 @@ class ReturnController extends Controller
                     'poor' => 'out_of_service',
                     default => 'available',
                 };
-                $asset->condition = $asset->status === 'available' ? 'excellent' : $validated['condition'];
+                $asset->condition = $validated['condition'];
                 $asset->save();
             }
         });

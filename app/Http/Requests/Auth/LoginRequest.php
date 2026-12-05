@@ -49,6 +49,19 @@ class LoginRequest extends FormRequest
     }
 
     /**
+     * Custom validation messages for empty login credentials.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'username.required' => 'Please enter your username.',
+            'password.required' => 'Please enter your password.',
+        ];
+    }
+
+    /**
      * Attempt to authenticate the request's credentials.
      *
      * @throws ValidationException
@@ -62,6 +75,7 @@ class LoginRequest extends FormRequest
         $errorField = $this->has('email') && ! $this->has('username') ? 'email' : 'username';
 
         $user = User::where('username', $identifier)
+            ->orWhere('phone_number', $identifier)
             ->orWhere(function ($query) use ($identifier) {
                 if (filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
                     $query->where('email', $identifier);
@@ -69,32 +83,34 @@ class LoginRequest extends FormRequest
             })
             ->first();
 
-        // Check if account exists and is currently deactivated
-        if ($user && ! $user->is_active) {
-            if (Hash::check($password, $user->password)) {
-                RateLimiter::hit($this->throttleKey());
-
-                throw ValidationException::withMessages([
-                    $errorField => 'This account has been deactivated. Please contact your system administrator.',
-                ]);
-            }
-        }
-
-        $authColumn = ($user && $user->email === $identifier && $user->username !== $identifier)
-            ? 'email'
-            : 'username';
-
-        if (! Auth::attempt([
-            $authColumn => $identifier,
-            'password'  => $password,
-            'is_active' => true,
-        ], $this->boolean('remember'))) {
+        // 1. Username / identifier does not match any record
+        if (! $user) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                $errorField => trans('auth.failed'),
+                $errorField => 'Incorrect username',
             ]);
         }
+
+        // 2. Username exists, check if password matches
+        if (! Hash::check($password, $user->password)) {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'password' => 'Incorrect Password',
+            ]);
+        }
+
+        // 3. Check if account is deactivated
+        if (! $user->is_active) {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                $errorField => 'This account has been deactivated. Please contact your system administrator.',
+            ]);
+        }
+
+        Auth::login($user, $this->boolean('remember'));
 
         RateLimiter::clear($this->throttleKey());
     }

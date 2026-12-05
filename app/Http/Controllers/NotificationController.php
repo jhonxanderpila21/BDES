@@ -22,7 +22,11 @@ class NotificationController extends Controller
     {
         $category = $request->query('category', 'all');
         $allNotifications = $this->notificationService->getAllNotifications();
-        $filteredNotifications = $this->notificationService->getAllNotifications($category);
+        $filteredNotifications = ($category && $category !== 'all')
+            ? ($category === 'unread'
+                ? $allNotifications->where('is_read', false)->values()
+                : $allNotifications->where('category', $category)->values())
+            : $allNotifications;
 
         $perPage = 10;
         $currentPage = LengthAwarePaginator::resolveCurrentPage();

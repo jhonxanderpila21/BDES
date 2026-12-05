@@ -95,6 +95,140 @@ class DeploymentController extends Controller
     }
 
     /**
+     * Display the complete Deployment & Return History event log.
+     */
+    public function history(Request $request)
+    {
+        $search    = trim((string) $request->get('search', ''));
+        $eventType = $request->get('event_type', 'all'); // all, deployed, returned, overdue
+        $dateFrom  = $request->get('date_from');
+        $dateTo    = $request->get('date_to');
+
+        $deployments = Deployment::with(['asset.category', 'approvedByUser'])->get();
+        $returns     = AssetReturn::with(['asset.category', 'deployment', 'receivedByUser'])
+            ->where(fn ($q) => $q->whereNull('deployment_id')->orWhereHas('deployment'))
+            ->get();
+
+        $events = collect();
+
+        // 1. Build "Deployed" history entries
+        foreach ($deployments as $dep) {
+            $eventTimestamp = $dep->created_at ?? ($dep->deployment_date ? $dep->deployment_date->copy()->startOfDay() : now());
+            $opDate         = $dep->deployment_date ?? $eventTimestamp;
+            $borrower       = $dep->borrower_name ?: ($dep->responsible_person ?: ($dep->assigned_team ?: 'Field Team'));
+
+            $events->push([
+                'event_type'       => 'deployed',
+                'is_overdue'       => $dep->isOverdue(),
+                'logged_at'        => $eventTimestamp,
+                'operation_date'   => $opDate,
+                'expected_return'  => $dep->expected_return_date,
+                'asset'            => $dep->asset,
+                'asset_id'         => $dep->asset_id,
+                'destination'      => $dep->destination,
+                'location_note'    => $dep->purpose,
+                'person_label'     => 'Borrower',
+                'person_name'      => $borrower,
+                'officer_label'    => 'Approved by',
+                'officer_name'     => $dep->approvedByUser?->name,
+                'condition_before' => $dep->condition_before,
+                'condition_after'  => null,
+                'damage_notes'     => null,
+                'deployment_id'    => $dep->id,
+            ]);
+        }
+
+        // 2. Build "Returned" history entries (every return creates its own newest-first log entry)
+        foreach ($returns as $ret) {
+            $dep            = $ret->deployment;
+            $eventTimestamp = $ret->updated_at ?? $ret->created_at ?? ($ret->return_date ? $ret->return_date->copy()->endOfDay() : now());
+            $opDate         = $ret->return_date ?? $eventTimestamp;
+            $returnedBy     = $ret->returned_by ?: ($dep?->borrower_name ?: ($dep?->responsible_person ?: 'Borrower'));
+
+            $events->push([
+                'event_type'       => 'returned',
+                'is_overdue'       => false,
+                'logged_at'        => $eventTimestamp,
+                'operation_date'   => $opDate,
+                'expected_return'  => $dep?->expected_return_date,
+                'asset'            => $ret->asset ?? $dep?->asset,
+                'asset_id'         => $ret->asset_id ?? $dep?->asset_id,
+                'destination'      => $dep?->destination ?? 'Field Deployment',
+                'location_note'    => $ret->actual_location ? "Stored at: {$ret->actual_location}" : null,
+                'person_label'     => 'Returned by',
+                'person_name'      => $returnedBy,
+                'officer_label'    => 'Received by',
+                'officer_name'     => $ret->receivedByUser?->name,
+                'condition_before' => $dep?->condition_before,
+                'condition_after'  => $ret->condition,
+                'damage_notes'     => $ret->damage_notes,
+                'deployment_id'    => $ret->deployment_id,
+            ]);
+        }
+
+        $summary = [
+            'total_events' => $events->count(),
+            'deployments'  => $deployments->count(),
+            'returns'      => $returns->count(),
+            'overdue'      => $deployments->filter(fn ($d) => $d->isOverdue())->count(),
+        ];
+
+        // Apply filters
+        if ($eventType === 'deployed') {
+            $events = $events->where('event_type', 'deployed');
+        } elseif ($eventType === 'returned') {
+            $events = $events->where('event_type', 'returned');
+        } elseif ($eventType === 'overdue') {
+            $events = $events->where('is_overdue', true);
+        }
+
+        if ($search !== '') {
+            $needle = mb_strtolower($search);
+            $events = $events->filter(function ($e) use ($needle) {
+                $haystack = implode(' ', array_filter([
+                    $e['asset']?->name,
+                    $e['asset']?->code,
+                    $e['asset']?->category?->name,
+                    $e['destination'],
+                    $e['location_note'],
+                    $e['person_name'],
+                    $e['officer_name'],
+                    $e['damage_notes'],
+                ]));
+                return str_contains(mb_strtolower($haystack), $needle);
+            });
+        }
+
+        if (!empty($dateFrom)) {
+            $from = \Carbon\Carbon::parse($dateFrom)->startOfDay();
+            $events = $events->filter(fn ($e) => $e['operation_date'] && \Carbon\Carbon::parse($e['operation_date'])->gte($from));
+        }
+
+        if (!empty($dateTo)) {
+            $to = \Carbon\Carbon::parse($dateTo)->endOfDay();
+            $events = $events->filter(fn ($e) => $e['operation_date'] && \Carbon\Carbon::parse($e['operation_date'])->lte($to));
+        }
+
+        // Sort newest activity at the very top (so newly deployed or newly returned items appear first)
+        $sorted = $events->sortByDesc(fn ($e) => $e['logged_at']->getTimestamp())->values();
+
+        $perPage     = 15;
+        $currentPage = \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPage();
+        $history     = new \Illuminate\Pagination\LengthAwarePaginator(
+            $sorted->forPage($currentPage, $perPage)->values(),
+            $sorted->count(),
+            $perPage,
+            $currentPage,
+            [
+                'path'  => $request->url(),
+                'query' => $request->query(),
+            ]
+        );
+
+        return view('asset-operations.deployment.history', compact('history', 'summary', 'eventType'));
+    }
+
+    /**
      * Authorize that the current user can manage deployments.
      */
     protected function authorizeEditor(Request $request): void
@@ -220,9 +354,6 @@ class DeploymentController extends Controller
             \App\Services\ReceiptService::attachFromRequest($deployment, $request);
 
             if ($asset) {
-                $asset->condition = 'good';
-                $asset->save();
-
                 if (AssetLifecycleService::canTransition($asset, AssetLifecycleService::STATUS_DEPLOYED)) {
                     AssetLifecycleService::transition(
                         $asset,
@@ -230,7 +361,7 @@ class DeploymentController extends Controller
                         "Dispatched to [{$deployment->destination}] for mission: " . ($deployment->purpose ?? 'Emergency response')
                     );
                 } else {
-                    $asset->update(['status' => 'deployed', 'condition' => 'good']);
+                    $asset->update(['status' => 'deployed']);
                 }
             }
 
@@ -323,7 +454,11 @@ class DeploymentController extends Controller
             // Update asset status and condition
             $asset = $deployment->asset;
             if ($asset) {
-                $newAssetStatus = 'available';
+                $newAssetStatus = match ($validated['condition']) {
+                    'fair'  => 'under_maintenance',
+                    'poor'  => 'out_of_service',
+                    default => 'available',
+                };
                 $asset->status = $newAssetStatus;
                 $asset->condition = $validated['condition'];
 
