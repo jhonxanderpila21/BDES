@@ -108,28 +108,31 @@ class PhilippineAccountingStandardTest extends TestCase
         $this->assertFalse($asset->is_semi_expendable);
         $this->assertEquals('Capitalized PPE (₱20,000+)', $asset->coa_classification);
 
-        // Auto-computed 10% COA residual value (₱120,000 * 10% = ₱12,000)
+        // Auto-computed 10% COA salvage value limit (₱120,000 * 10% = ₱12,000)
         $this->assertEquals(12000.00, $asset->calculated_salvage_value);
         $this->assertEquals(12000.00, (float) $asset->salvage_value);
+
+        // 5% depreciation residual value = ₱120,000 * 5% = ₱6,000.00
+        $this->assertEquals(6000.00, $asset->depreciation_residual_value);
 
         // Auto-assigned COA useful life for Transportation (7 years)
         $this->assertEquals(7, $asset->effective_useful_life);
 
-        // Depreciable amount = 120,000 - 12,000 = 108,000.00
-        $this->assertEquals(108000.00, $asset->depreciable_amount);
+        // Depreciable amount = 120,000 - 6,000 = 114,000.00
+        $this->assertEquals(114000.00, $asset->depreciable_amount);
 
-        // Annual depreciation = 108,000 / 7 = 15,428.57
-        $this->assertEquals(15428.57, $asset->annual_depreciation);
+        // Annual depreciation = 114,000 / 7 = 16,285.71
+        $this->assertEquals(16285.71, $asset->annual_depreciation);
 
-        // Monthly depreciation = 15,428.57 / 12 = 1,285.71
-        $this->assertEquals(1285.71, $asset->monthly_depreciation);
+        // Monthly depreciation = 114,000 / (7 * 12) = 1,357.14
+        $this->assertEquals(1357.14, $asset->monthly_depreciation);
 
         // Accumulated depreciation after ~1 year
-        $this->assertGreaterThanOrEqual(14000.00, $asset->accumulated_depreciation);
-        $this->assertLessThanOrEqual(17000.00, $asset->accumulated_depreciation);
+        $this->assertGreaterThanOrEqual(15000.00, $asset->accumulated_depreciation);
+        $this->assertLessThanOrEqual(18000.00, $asset->accumulated_depreciation);
 
-        // Book value should be reduced from 120,000 by ~15,428
-        $this->assertLessThanOrEqual(106000.00, $asset->current_book_value);
+        // Book value should be reduced from 120,000 by ~16,286
+        $this->assertLessThanOrEqual(105000.00, $asset->current_book_value);
         $this->assertGreaterThanOrEqual($asset->calculated_salvage_value, $asset->current_book_value);
     }
 
@@ -198,7 +201,8 @@ class PhilippineAccountingStandardTest extends TestCase
 
         $this->assertTrue($asset->is_capitalized_ppe);
         $this->assertEquals(7500.00, $asset->calculated_salvage_value);
-        $this->assertEquals(67500.00, $asset->depreciable_amount);
+        $this->assertEquals(3750.00, $asset->depreciation_residual_value);
+        $this->assertEquals(71250.00, $asset->depreciable_amount);
     }
 }
 

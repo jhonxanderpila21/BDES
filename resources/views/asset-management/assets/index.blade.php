@@ -213,7 +213,9 @@
                             <th class="px-5 py-3.5 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Condition</th>
                             <th class="px-5 py-3.5 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Status</th>
                             <th class="px-5 py-3.5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Location</th>
-                            <th class="px-5 py-3.5 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                            @if(!$isReadOnlyStaff)
+                                <th class="px-5 py-3.5 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200">
@@ -282,9 +284,9 @@
                                 <td class="px-5 py-3.5 align-middle whitespace-nowrap text-xs text-gray-600 text-left">
                                     {{ $asset->location->name ?? 'N/A' }}
                                 </td>
-                                <td class="px-5 py-3.5 align-middle whitespace-nowrap text-right text-sm">
-                                    <div class="flex items-center justify-end gap-1.5">
-                                        @if(!$isReadOnlyStaff)
+                                @if(!$isReadOnlyStaff)
+                                    <td class="px-5 py-3.5 align-middle whitespace-nowrap text-right text-sm">
+                                        <div class="flex items-center justify-end gap-1.5">
                                             {{-- Edit Modal --}}
                                             <button 
                                                 onclick="openEditAssetModal({{ json_encode($asset) }})" 
@@ -302,13 +304,13 @@
                                                     <i class="fas fa-trash"></i>
                                                 </button>
                                             </form>
-                                        @endif
-                                    </div>
-                                </td>
+                                        </div>
+                                    </td>
+                                @endif
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="px-6 py-12 text-center">
+                                <td colspan="{{ $isReadOnlyStaff ? 7 : 8 }}" class="px-6 py-12 text-center">
                                     <x-empty-state icon="fas fa-boxes-stacked" title="No assets found" :description="$isReadOnlyStaff ? 'No assets matching the criteria were found.' : 'Start by clicking Add Asset above to register new equipment.'" />
                                 </td>
                             </tr>

@@ -87,7 +87,6 @@
                         <th class="px-6 py-3.5 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Type</th>
                         <th class="px-6 py-3.5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Physical Address</th>
                         <th class="px-6 py-3.5 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Assets Kept</th>
-                        <th class="px-6 py-3.5 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Capacity Usage</th>
                         <th class="px-6 py-3.5 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
                     </tr>
                 </thead>
@@ -148,24 +147,6 @@
                                 </div>
                             </td>
 
-                            {{-- Capacity Usage --}}
-                            <td class="px-6 py-4 align-middle whitespace-nowrap text-center">
-                                @php 
-                                    $capacity = $location->storage_capacity > 0 ? $location->storage_capacity : 100;
-                                    $percentage = min(100, round(($location->assets_count / $capacity) * 100));
-                                    $barColor = $percentage >= 90 ? 'bg-rose-500' : ($percentage >= 70 ? 'bg-amber-500' : 'bg-blue-500');
-                                @endphp
-                                <div class="max-w-[130px] mx-auto space-y-1">
-                                    <div class="flex items-center justify-between text-xs text-gray-600">
-                                        <span class="font-bold">{{ $percentage }}%</span>
-                                        <span class="text-[11px] text-gray-400">{{ $location->assets_count }}/{{ $location->storage_capacity ?: '∞' }}</span>
-                                    </div>
-                                    <div class="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
-                                        <div class="{{ $barColor }} h-1.5 rounded-full transition-all duration-300" style="width: {{ $percentage }}%"></div>
-                                    </div>
-                                </div>
-                            </td>
-
                             {{-- Actions --}}
                             <td class="px-6 py-4 align-middle whitespace-nowrap text-right text-sm">
                                 <div class="flex items-center justify-end gap-1.5" onclick="event.stopPropagation();">
@@ -180,7 +161,7 @@
                                     @if(auth()->user()->isAdmin())
                                         {{-- Edit Button --}}
                                         <button type="button" 
-                                                onclick="editLocation({{ $location->id }}, @js($location->name), @js($location->type), @js($location->address), {{ $location->storage_capacity ?? 'null' }})" 
+                                                onclick="editLocation({{ $location->id }}, @js($location->name), @js($location->type), @js($location->address))" 
                                                 class="p-2 rounded-lg text-amber-600 hover:bg-amber-50 transition-colors" 
                                                 title="Edit Location">
                                             <i class="fas fa-edit"></i>
@@ -209,7 +190,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center">
+                            <td colspan="5" class="px-6 py-12 text-center">
                                 <x-empty-state icon="fas fa-warehouse" title="No asset locations found" description="No storage locations match your current search criteria." />
                             </td>
                         </tr>
@@ -247,11 +228,6 @@
                         <div class="text-center">
                             <span class="text-[10px] uppercase font-bold text-gray-400 block">Available</span>
                             <span id="modal_available_assets" class="text-sm font-bold text-emerald-600">0</span>
-                        </div>
-                        <div class="w-px h-6 bg-gray-200"></div>
-                        <div class="text-center">
-                            <span class="text-[10px] uppercase font-bold text-gray-400 block">Capacity</span>
-                            <span id="modal_capacity_text" class="text-sm font-bold text-blue-600">0%</span>
                         </div>
                     </div>
                 </div>
@@ -359,7 +335,7 @@
                         <option value="">Select destination storage location...</option>
                         @foreach($allLocations as $loc)
                             <option value="{{ $loc->id }}" data-name="{{ $loc->name }}">
-                                {{ $loc->name }} ({{ ucfirst($loc->type ?? 'storage') }}) &bull; {{ $loc->assets_count }} {{ $loc->storage_capacity ? '/ ' . $loc->storage_capacity . ' capacity' : 'assets' }}
+                                {{ $loc->name }} ({{ ucfirst($loc->type ?? 'storage') }}) &bull; {{ $loc->assets_count }} {{ $loc->assets_count === 1 ? 'asset' : 'assets' }}
                             </option>
                         @endforeach
                     </select>
@@ -411,10 +387,6 @@
                     <input type="text" name="address" value="{{ old('address') }}" placeholder="Street address or building coordinates" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
                 </x-form-group>
 
-                <x-form-group label="Storage Capacity (Slots)">
-                    <input type="number" min="0" name="storage_capacity" value="{{ old('storage_capacity') }}" placeholder="Maximum number of items" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
-                </x-form-group>
-
                 <div class="flex gap-3 mt-6">
                     <x-button variant="primary" type="submit" class="flex-1">Create Location</x-button>
                     <x-button variant="secondary" type="button" onclick="window.closeModal('add-location-modal')" class="flex-1">Cancel</x-button>
@@ -444,10 +416,6 @@
                     <input type="text" name="address" id="edit_location_address" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
                 </x-form-group>
 
-                <x-form-group label="Storage Capacity (Slots)">
-                    <input type="number" min="0" name="storage_capacity" id="edit_location_capacity" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
-                </x-form-group>
-
                 <div class="flex gap-3 mt-6">
                     <x-button variant="primary" type="submit" class="flex-1">Save Changes</x-button>
                     <x-button variant="secondary" type="button" onclick="window.closeModal('edit-location-modal')" class="flex-1">Cancel</x-button>
@@ -466,14 +434,13 @@
         window.openModal('add-location-modal');
     }
 
-    function editLocation(id, name, type, address, capacity) {
+    function editLocation(id, name, type, address) {
         const form = document.getElementById('edit-location-form');
         if (!form) return;
         form.action = '/locations/' + id;
         document.getElementById('edit_location_name').value = name;
         document.getElementById('edit_location_type').value = type;
         document.getElementById('edit_location_address').value = address || '';
-        document.getElementById('edit_location_capacity').value = capacity !== null ? capacity : '';
         window.openModal('edit-location-modal');
     }
 
@@ -504,10 +471,6 @@
 
         document.getElementById('modal_total_assets').textContent = totalCount;
         document.getElementById('modal_available_assets').textContent = availableCount;
-
-        const capacity = location.storage_capacity > 0 ? location.storage_capacity : 100;
-        const percentage = Math.min(100, Math.round((totalCount / capacity) * 100));
-        document.getElementById('modal_capacity_text').textContent = percentage + '%';
 
         document.getElementById('modal_assets_count_badge').textContent = totalCount + ' asset' + (totalCount === 1 ? '' : 's');
 
