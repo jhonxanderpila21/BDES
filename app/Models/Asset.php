@@ -307,7 +307,7 @@ class Asset extends Model
             return 0.0;
         }
 
-        $years = \Carbon\Carbon::parse($this->purchase_date)->floatDiffInYears(now());
+        $years = abs(\Carbon\Carbon::parse($this->purchase_date)->startOfDay()->floatDiffInYears(now()->startOfDay()));
         return max(0.0, round($years, 2));
     }
 
