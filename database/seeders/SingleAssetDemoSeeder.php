@@ -72,9 +72,31 @@ class SingleAssetDemoSeeder extends Seeder
             ]);
         }
 
+        // 3b. Completed Maintenance (if none completed)
+        if (Maintenance::where('status', 'completed')->count() === 0) {
+            Maintenance::create([
+                'asset_id'           => $asset->id,
+                'type'               => 'routine',
+                'priority'           => 'low',
+                'work_order_number'  => 'WO-' . date('Y') . '-002',
+                'technician'         => 'Barangay Equipment Maintenance Unit',
+                'assigned_to'        => $officer?->id,
+                'confirmed_at'       => Carbon::now()->subDays(10),
+                'confirmed_by'       => $admin?->id,
+                'verified_by'        => $admin?->id,
+                'final_condition'    => 'good',
+                'scheduled_date'     => Carbon::now()->subDays(10),
+                'completed_at'       => Carbon::now()->subDays(9),
+                'estimated_duration' => '1 day',
+                'cost'               => 500.00,
+                'notes'              => "Completed routine maintenance and system check for {$asset->name} ({$asset->code}).",
+                'status'             => 'completed',
+            ]);
+        }
+
         // 4. Maintenance Schedule (if empty)
         if (MaintenanceSchedule::count() === 0) {
-            $lastDate = Carbon::now()->subDays(15);
+            $lastDate = Carbon::now()->subDays(92);
             MaintenanceSchedule::create([
                 'asset_id'              => $asset->id,
                 'asset_type'            => $asset->category?->name ?? 'General',
@@ -82,7 +104,6 @@ class SingleAssetDemoSeeder extends Seeder
                 'interval_type'         => 'Quarterly',
                 'interval_days'         => 90,
                 'last_maintenance_date' => $lastDate->format('Y-m-d'),
-                'next_due_date'         => $lastDate->copy()->addDays(90)->format('Y-m-d'),
             ]);
         }
 
