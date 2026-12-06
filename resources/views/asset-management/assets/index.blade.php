@@ -733,12 +733,6 @@
                         <i class="fas fa-folder-open"></i>
                         <span>Open Full Details</span>
                     </a>
-                    @if(!$isReadOnlyStaff)
-                        <a id="view_asset_deploy_btn" href="#" style="display: none;" class="hidden items-center justify-center gap-1.5 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition-colors">
-                            <i class="fas fa-truck-fast"></i>
-                            <span>Deploy</span>
-                        </a>
-                    @endif
                 </div>
                 <button type="button" onclick="window.closeModal('view-asset-modal')" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-medium transition-colors w-full sm:w-auto">
                     Close
@@ -1242,21 +1236,6 @@
                 const detailsBtn = document.getElementById('view_asset_details_btn');
                 if (detailsBtn) {
                     detailsBtn.href = '/assets/' + asset.id;
-                }
-
-                const deployBtn = document.getElementById('view_asset_deploy_btn');
-                if (deployBtn) {
-                    if (asset.status === 'available' && asset.condition !== 'fair' && asset.condition !== 'poor') {
-                        deployBtn.href = '/deployment/create?asset_id=' + asset.id;
-                        deployBtn.classList.remove('hidden');
-                        deployBtn.classList.add('inline-flex');
-                        deployBtn.style.display = 'inline-flex';
-                    } else {
-                        deployBtn.href = '#';
-                        deployBtn.classList.remove('inline-flex');
-                        deployBtn.classList.add('hidden');
-                        deployBtn.style.display = 'none';
-                    }
                 }
 
                 window.openModal('view-asset-modal');
