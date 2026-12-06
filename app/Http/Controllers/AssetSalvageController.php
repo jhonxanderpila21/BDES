@@ -44,31 +44,17 @@ class AssetSalvageController extends Controller
             $query->whereIn('category_id', $categoryIds);
         }
 
-        // Custom vs standard vs fully depreciated filter
+        // Fully depreciated filter
         if ($salvageTypes = $this->filterValues($request, 'salvage_type')) {
-            $fullyDepreciatedIds = in_array('fully_depreciated', $salvageTypes, true)
-                ? Asset::whereNotNull('acquisition_cost')
+            if (in_array('fully_depreciated', $salvageTypes, true)) {
+                $fullyDepreciatedIds = Asset::whereNotNull('acquisition_cost')
                     ->where('acquisition_cost', '>=', $threshold)
                     ->get()
                     ->filter(fn ($a) => $a->current_book_value <= $a->depreciation_residual_value)
-                    ->pluck('id')
-                : collect();
+                    ->pluck('id');
 
-            $query->where(function ($q) use ($salvageTypes, $fullyDepreciatedIds) {
-                foreach ($salvageTypes as $salvageType) {
-                    if ($salvageType === 'custom') {
-                        $q->orWhere(function ($sq) {
-                            $sq->whereNotNull('salvage_value')->where('salvage_value', '>', 0);
-                        });
-                    } elseif ($salvageType === 'standard') {
-                        $q->orWhere(function ($sq) {
-                            $sq->whereNull('salvage_value')->orWhere('salvage_value', '<=', 0);
-                        });
-                    } elseif ($salvageType === 'fully_depreciated') {
-                        $q->orWhereIn('id', $fullyDepreciatedIds);
-                    }
-                }
-            });
+                $query->whereIn('id', $fullyDepreciatedIds);
+            }
         }
 
         $assets = $query->orderBy('name')->paginate(15)->withQueryString();
@@ -79,8 +65,6 @@ class AssetSalvageController extends Controller
             ->get();
 
         $totalSalvageValue = $allEligible->sum(fn ($a) => $a->calculated_salvage_value);
-        $customSalvageCount = $allEligible->filter(fn ($a) => $a->salvage_value !== null && $a->salvage_value > 0)->count();
-        $standardSalvageCount = $allEligible->count() - $customSalvageCount;
         $fullyDepreciatedCount = $allEligible->filter(fn ($a) => $a->current_book_value <= $a->depreciation_residual_value)->count();
 
         $categories = AssetCategory::orderBy('name')->get();
@@ -89,8 +73,6 @@ class AssetSalvageController extends Controller
             'assets',
             'categories',
             'totalSalvageValue',
-            'customSalvageCount',
-            'standardSalvageCount',
             'fullyDepreciatedCount'
         ));
     }
@@ -154,21 +136,12 @@ class AssetSalvageController extends Controller
                 'COA Classification',
                 'Acquisition Cost (PHP)',
                 'Calculated Salvage Value (PHP)',
-                'Salvage Determination Method',
                 'Residual Notes / Justification',
                 'Current Book Value (PHP)',
                 'Status',
             ]);
 
             foreach ($assets as $asset) {
-                if (!$asset->is_capitalized_ppe) {
-                    $method = 'COA Semi-Expendable (â‚±0.00 Non-Salvageable)';
-                } else {
-                    $method = ($asset->salvage_value !== null && $asset->salvage_value > 0)
-                        ? 'Custom Appraised Valuation'
-                        : 'COA Standard 10% Residual';
-                }
-
                 fputcsv($handle, [
                     $asset->code,
                     $asset->name,
@@ -176,7 +149,6 @@ class AssetSalvageController extends Controller
                     $asset->coa_classification,
                     number_format($asset->acquisition_cost, 2, '.', ''),
                     number_format($asset->calculated_salvage_value, 2, '.', ''),
-                    $method,
                     $asset->salvage_notes ?? 'None',
                     number_format($asset->current_book_value, 2, '.', ''),
                     ucfirst(str_replace('_', ' ', $asset->status)),
