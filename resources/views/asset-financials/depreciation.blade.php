@@ -145,7 +145,7 @@
                                 'purchase_date'            => $asset->purchase_date?->format('M d, Y') ?? 'No date',
                                 'acquisition_cost'         => '₱' . number_format($asset->acquisition_cost, 2),
                                 'residual_value'           => '₱' . number_format($asset->depreciation_residual_value, 2),
-                                'residual_type'            => '5% Depreciation Residual',
+                                'residual_type'            => '20% Depreciation Residual',
                                 'depreciable_amount'       => '₱' . number_format($asset->depreciable_amount, 2),
                                 'useful_life'              => $asset->effective_useful_life . ' yrs (Age: ' . $asset->age_in_years . ' yrs)',
                                 'annual_depreciation'      => '₱' . number_format($asset->annual_depreciation, 2),
@@ -308,7 +308,7 @@
                 <div class="p-3 bg-white rounded-lg border border-gray-200">
                     <p class="text-xs font-semibold uppercase text-gray-500">Depreciable Amount</p>
                     <p id="dep_detail_depreciable" class="font-bold text-gray-900 font-mono mt-0.5"></p>
-                    <p class="text-xs text-gray-500 mt-0.5">AC − RV (5%)</p>
+                    <p class="text-xs text-gray-500 mt-0.5">AC − RV (20%)</p>
                 </div>
                 <div class="p-3 bg-white rounded-lg border border-gray-200">
                     <p class="text-xs font-semibold uppercase text-gray-500">Yearly Depreciation</p>

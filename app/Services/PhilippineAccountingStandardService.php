@@ -15,15 +15,14 @@ class PhilippineAccountingStandardService
     public const CAPITALIZATION_THRESHOLD = 50000.00;
 
     /**
-     * Standard salvage / residual limit rate (10%) mandated by COA Circular No. 2003-007
-     * and Government Accounting Manual (GAM) for Local Government Units.
+     * Standard salvage / residual limit rate (20%)
      */
-    public const DEFAULT_RESIDUAL_RATE = 0.10;
+    public const DEFAULT_RESIDUAL_RATE = 0.20;
 
     /**
-     * Standard residual rate (5%) used in straight-line depreciation value computations.
+     * Standard residual rate (20%) used in straight-line depreciation value computations.
      */
-    public const DEPRECIATION_RESIDUAL_RATE = 0.05;
+    public const DEPRECIATION_RESIDUAL_RATE = 0.20;
 
     /**
      * Default useful life (in years) by asset category / type under COA GAM for LGUs.
@@ -169,7 +168,7 @@ class PhilippineAccountingStandardService
             if (empty($attributes['salvage_value']) || (float) $attributes['salvage_value'] <= 0) {
                 $attributes['salvage_value'] = round($cost * self::DEFAULT_RESIDUAL_RATE, 2);
                 $attributes['salvage_notes'] = $attributes['salvage_notes'] 
-                    ?? 'Standard 10% residual value applied per COA Circular No. 2003-007 / GAM for LGUs.';
+                    ?? 'Standard 20% residual value applied.';
             }
 
             if (empty($attributes['useful_life_years']) || (int) $attributes['useful_life_years'] <= 0) {

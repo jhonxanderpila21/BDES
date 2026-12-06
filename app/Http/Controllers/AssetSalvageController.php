@@ -19,11 +19,11 @@ class AssetSalvageController extends Controller
         // Ensure demo fully-depreciated records (FH-003 and GEN-001) are seeded if still using old purchase dates
         Asset::where('code', 'FH-003')->whereDate('purchase_date', '>', '2021-01-01')->update([
             'purchase_date' => '2020-05-10',
-            'salvage_notes' => '3 rolls of 2½-inch fire hoses (Tanker) — reached end of 5-year lifespan (fully depreciated to 10% salvage value).',
+            'salvage_notes' => '3 rolls of 2½-inch fire hoses (Tanker) — reached end of 5-year lifespan (fully depreciated to 20% salvage value).',
         ]);
         Asset::where('code', 'GEN-001')->whereDate('purchase_date', '>', '2020-01-01')->update([
             'purchase_date' => '2019-05-10',
-            'salvage_notes' => 'Fire station standby 5kVA generator — reached end of 7-year lifespan (fully depreciated to 10% salvage value).',
+            'salvage_notes' => 'Fire station standby 5kVA generator — reached end of 7-year lifespan (fully depreciated to 20% salvage value).',
         ]);
 
         $query = Asset::with(['category', 'location'])

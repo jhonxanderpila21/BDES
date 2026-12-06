@@ -112,7 +112,7 @@
                                 'acquisition_cost'   => '₱' . number_format($asset->acquisition_cost, 2),
                                 'salvage_value'      => '₱' . number_format($asset->calculated_salvage_value, 2),
                                 'current_book_value' => '₱' . number_format($asset->current_book_value, 2),
-                                'notes'              => $asset->salvage_notes ?: 'Standard 10% residual value under COA rules.',
+                                'notes'              => $asset->salvage_notes ?: 'Standard 20% residual value.',
                             ];
                         @endphp
                         <tr class="hover:bg-blue-50/40 cursor-pointer transition"
@@ -204,10 +204,10 @@
                         inputmode="decimal"
                         name="salvage_value"
                         x-model="selectedAsset.salvage_value"
-                        placeholder="Leave blank to use standard 10% value"
+                        placeholder="Leave blank to use standard 20% value"
                         class="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                     >
-                    <p class="text-[11px] text-gray-500 mt-1">If blank, standard 10% salvage value is calculated automatically.</p>
+                    <p class="text-[11px] text-gray-500 mt-1">If blank, standard 20% salvage value is calculated automatically.</p>
                 </div>
 
                 <div>

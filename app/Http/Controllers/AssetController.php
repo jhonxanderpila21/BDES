@@ -493,10 +493,10 @@ class AssetController extends Controller
                 $validated['salvage_value'] = 0.00;
                 $validated['salvage_notes'] = 'Semi-Expendable Property (< ₱50,000.00 threshold). Non-depreciable; residual value set to ₱0.00.';
             } elseif (($asset->acquisition_cost === null || (float) $asset->acquisition_cost < PhilippineAccountingStandardService::CAPITALIZATION_THRESHOLD) && $newCost >= PhilippineAccountingStandardService::CAPITALIZATION_THRESHOLD) {
-                // Newly capitalized asset: assign standard 10% residual value if not present
+                // Newly capitalized asset: assign standard 20% residual value if not present
                 if (empty($asset->salvage_value) || (float) $asset->salvage_value <= 0) {
                     $validated['salvage_value'] = round($newCost * PhilippineAccountingStandardService::DEFAULT_RESIDUAL_RATE, 2);
-                    $validated['salvage_notes'] = 'Capitalized PPE (₱50,000.00+ threshold). Standard 10% residual value applied per COA Circular No. 2003-007.';
+                    $validated['salvage_notes'] = 'Capitalized PPE (₱50,000.00+ threshold). Standard 20% residual value applied.';
                 }
             }
         }
