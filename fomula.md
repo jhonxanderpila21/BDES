@@ -20,7 +20,7 @@ Before computing depreciation or salvage value, the system checks the asset's **
 
 ---
 
-## 2. Salvage Value Records Formula (Depreciation Floor Limit)
+## 2. Salvage Value Records Formula
 
 For Capitalized PPE (`>= ₱50,000.00`):
 
@@ -32,8 +32,6 @@ For Capitalized PPE (`>= ₱50,000.00`):
 
 - **Semi-Expendable (`< ₱50,000.00`):**
   `Salvage Value = ₱0.00`
-
-*(Current Book Value cannot depreciate below this Salvage Value limit, and Accumulated Depreciation is capped at `AC − Salvage Value`.)*
 
 ---
 
@@ -62,13 +60,12 @@ For Capitalized PPE (`>= ₱50,000.00`):
 
 7. **Accumulated Depreciation (`AD`):**
    `Capped Age = min(UL, N)`
-   `Max Depreciable Limit = max(0, round(AC - Salvage Value, 2))`
-   `AD = min(Max Depreciable Limit, round(Capped Age * D, 2))`
+   `AD = min(Depreciable Amount, round(Capped Age * D, 2))`
 
 8. **Current Book Value (`BV`):**
-   `BV = max(Salvage Value, round(AC - AD, 2))`
+   `BV = max(RV, round(AC - AD, 2))`
 
-### Example Computation (Generator — 5% Residual Value with 10% Salvage Limit)
+### Example Computation (Generator — 5% Residual Value)
 
 Suppose a barangay purchases a generator for `₱150,000.00` with a `10`-year useful life:
 
@@ -78,25 +75,24 @@ Suppose a barangay purchases a generator for `₱150,000.00` with a `10`-year us
 | Depreciation residual value (`RV` = 5%) | ₱7,500.00 |
 | Useful life (`UL`) | 10 years |
 | Depreciable amount (`AC - RV`) | ₱142,500.00 |
-| Salvage value floor limit (`10%`) | ₱15,000.00 |
 
 - **Annual Depreciation (`D`):** `(150,000 - 7,500) / 10 = ₱14,250.00 / year`
 - **Monthly Depreciation (`MD`):** `(150,000 - 7,500) / (10 × 12) = ₱1,187.50 / month`
 - **Accumulated Depreciation (`AD`) after 5 years (`N = 5`):** `14,250 × 5 = ₱71,250.00`
 - **Current Book Value (`BV`) after 5 years:** `150,000 - 71,250 = ₱78,750.00`
-- **At full depreciation (Year 10):** Stops at the **10% salvage value limit** (`BV = ₱15,000.00`, `AD` capped at `150,000 - 15,000 = ₱135,000.00`).
+- **At full depreciation (Year 10):** Reaches the **5% residual value** (`BV = ₱7,500.00`, `AD = ₱142,500.00`).
 
 ### Summary of Formulas
 
 | Calculation | Formula |
 | :--- | :--- |
 | Depreciation residual value (`RV`) | `AC × 5%` |
-| Salvage value limit (floor) | `AC × 10%` (or custom appraised salvage value) |
+| Salvage value (Salvage Records page) | `AC × 10%` (or custom appraised salvage value) |
 | Depreciable amount | `AC − RV` |
 | Annual depreciation (`D`) | `(AC − RV) / UL` |
 | Monthly depreciation (`MD`) | `(AC − RV) / (UL × 12)` |
-| Accumulated depreciation (`AD`) | `D × N` (capped at `AC − Salvage Value`) |
-| Current book value (`BV`) | `AC − AD` (floored at `Salvage Value`) |
+| Accumulated depreciation (`AD`) | `D × N` (capped at `AC − RV`) |
+| Current book value (`BV`) | `AC − AD` (floored at `RV`) |
 
 ---
 

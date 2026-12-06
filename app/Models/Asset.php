@@ -317,11 +317,9 @@ class Asset extends Model
             return 0.0;
         }
 
-        $cost = (float) ($this->acquisition_cost ?? 0);
-        $maxDepreciableLimit = max(0.0, round($cost - $this->calculated_salvage_value, 2));
         $cappedAge = min((float) $this->effective_useful_life, $this->age_in_years);
         $accum = $cappedAge * $this->annual_depreciation;
-        return min($maxDepreciableLimit, round($accum, 2));
+        return min($this->depreciable_amount, round($accum, 2));
     }
 
     public function getCurrentBookValueAttribute(): float
@@ -333,7 +331,7 @@ class Asset extends Model
         }
 
         $val = $cost - $this->accumulated_depreciation;
-        return max($this->calculated_salvage_value, round($val, 2));
+        return max($this->depreciation_residual_value, round($val, 2));
     }
 
     public function getDepreciationPercentageAttribute(): float

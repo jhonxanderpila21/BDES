@@ -54,7 +54,7 @@ All calculations on the **Depreciation Value** (`/financials/depreciation`) and 
 - **Capitalized PPE:** `Acquisition Cost >= ₱50,000.00` — subject to straight-line depreciation and salvage value.
 - **Semi-Expendable Property:** `0 < Acquisition Cost < ₱50,000.00` — non-depreciable (`Salvage Value = ₱0.00`, `Annual Depreciation = ₱0.00`, `Accumulated Depreciation = ₱0.00`, `Current Book Value = Acquisition Cost`).
 
-### 2. Salvage Value Records Formula (Depreciation Floor Limit)
+### 2. Salvage Value Records Formula
 - **Standard 10% Rule (Default):**
   $$\text{Salvage Value} = \text{round}(\text{Acquisition Cost} \times 0.10,\ 2)$$
 - **Custom Appraised Value (when `salvage_value > 0`):**
@@ -71,13 +71,12 @@ All calculations on the **Depreciation Value** (`/financials/depreciation`) and 
   $$D = \text{round}\left(\frac{AC - RV}{UL},\ 2\right)$$
 - **Monthly Depreciation ($MD$):**
   $$MD = \text{round}\left(\frac{AC - RV}{UL \times 12},\ 2\right)$$
-- **Accumulated Depreciation (Capped at Salvage Limit):**
+- **Accumulated Depreciation:**
   $$\text{Capped Age} = \min(\text{Useful Life},\ \text{Asset Age in Years})$$
-  $$\text{Max Depreciable Limit} = \max(0,\ \text{round}(\text{Acquisition Cost} - \text{Salvage Value},\ 2))$$
-  $$\text{Accumulated Depreciation} = \min(\text{Max Depreciable Limit},\ \text{round}(\text{Capped Age} \times D,\ 2))$$
+  $$\text{Accumulated Depreciation} = \min(\text{Depreciable Amount},\ \text{round}(\text{Capped Age} \times D,\ 2))$$
 - **Current Book Value (Net Worth):**
-  $$\text{Current Book Value} = \max(\text{Salvage Value},\ \text{round}(\text{Acquisition Cost} - \text{Accumulated Depreciation},\ 2))$$
-  *(Floored at the 10% / custom Salvage Value limit once fully depreciated.)*
+  $$\text{Current Book Value} = \max(\text{RV},\ \text{round}(\text{Acquisition Cost} - \text{Accumulated Depreciation},\ 2))$$
+  *(Floored at the 5% residual value once fully depreciated.)*
 
 ### 4. Default Useful Life Schedule
 | Asset Category / Type | Useful Life |

@@ -451,13 +451,8 @@
                                 </tr>
                             @empty
                                 <tr>
-<<<<<<< Updated upstream
-                                    <td colspan="8" class="px-6 py-12 text-center">
-                                        <x-empty-state icon="fas fa-wrench" title="No maintenance records found" description="Create a maintenance record or add a preventive schedule to log maintenance." />
-=======
                                     <td colspan="{{ $isReadOnlyStaff ? 7 : 8 }}" class="px-6 py-12 text-center">
-                                        <x-empty-state icon="fas fa-wrench" title="No maintenance records found" description="Create a work order or add a preventive schedule to log maintenance." />
->>>>>>> Stashed changes
+                                        <x-empty-state icon="fas fa-wrench" title="No maintenance records found" description="Create a maintenance record or add a preventive schedule to log maintenance." />
                                     </td>
                                 </tr>
                             @endforelse
