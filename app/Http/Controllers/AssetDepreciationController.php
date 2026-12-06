@@ -135,7 +135,7 @@ class AssetDepreciationController extends Controller
                 'Useful Life (Years)',
                 'Age (Years)',
                 'Depreciation Residual Value 5% (PHP)',
-                'Salvage Value Limit (PHP)',
+                'Calculated Salvage Value (PHP)',
                 'Depreciable Amount (PHP)',
                 'Annual Depreciation (PHP)',
                 'Monthly Depreciation (PHP)',

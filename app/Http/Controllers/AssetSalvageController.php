@@ -50,7 +50,7 @@ class AssetSalvageController extends Controller
                 ? Asset::whereNotNull('acquisition_cost')
                     ->where('acquisition_cost', '>=', $threshold)
                     ->get()
-                    ->filter(fn ($a) => $a->current_book_value <= $a->calculated_salvage_value)
+                    ->filter(fn ($a) => $a->current_book_value <= $a->depreciation_residual_value)
                     ->pluck('id')
                 : collect();
 
@@ -81,7 +81,7 @@ class AssetSalvageController extends Controller
         $totalSalvageValue = $allEligible->sum(fn ($a) => $a->calculated_salvage_value);
         $customSalvageCount = $allEligible->filter(fn ($a) => $a->salvage_value !== null && $a->salvage_value > 0)->count();
         $standardSalvageCount = $allEligible->count() - $customSalvageCount;
-        $fullyDepreciatedCount = $allEligible->filter(fn ($a) => $a->current_book_value <= $a->calculated_salvage_value)->count();
+        $fullyDepreciatedCount = $allEligible->filter(fn ($a) => $a->current_book_value <= $a->depreciation_residual_value)->count();
 
         $categories = AssetCategory::orderBy('name')->get();
 

@@ -150,10 +150,10 @@ class AssetFinancialsTest extends TestCase
             $this->assertEquals(71250.00, $generator->accumulated_depreciation);
             $this->assertEquals(78750.00, $generator->current_book_value);
 
-            // Year 10 (fully depreciated): book value stops at 10% salvage limit (₱15,000) and AD caps at ₱135,000
+            // Year 10 (fully depreciated): depreciates fully to 5% residual value (₱7,500) with AD capped at ₱142,500
             Carbon::setTestNow(Carbon::parse('2031-01-01 00:00:00'));
-            $this->assertEquals(135000.00, $generator->accumulated_depreciation);
-            $this->assertEquals(15000.00, $generator->current_book_value);
+            $this->assertEquals(142500.00, $generator->accumulated_depreciation);
+            $this->assertEquals(7500.00, $generator->current_book_value);
         } finally {
             Carbon::setTestNow();
         }

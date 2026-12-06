@@ -146,8 +146,6 @@
                                 'acquisition_cost'         => '₱' . number_format($asset->acquisition_cost, 2),
                                 'residual_value'           => '₱' . number_format($asset->depreciation_residual_value, 2),
                                 'residual_type'            => '5% Depreciation Residual',
-                                'salvage_limit'            => '₱' . number_format($asset->calculated_salvage_value, 2),
-                                'salvage_limit_type'       => ($asset->salvage_value !== null && $asset->salvage_value > 0) ? 'Custom Salvage Limit' : '10% Salvage Limit',
                                 'depreciable_amount'       => '₱' . number_format($asset->depreciable_amount, 2),
                                 'useful_life'              => $asset->effective_useful_life . ' yrs (Age: ' . $asset->age_in_years . ' yrs)',
                                 'annual_depreciation'      => '₱' . number_format($asset->annual_depreciation, 2),
@@ -289,7 +287,6 @@
                 <div class="text-right shrink-0">
                     <p class="text-xs font-semibold uppercase text-gray-500">Current Value</p>
                     <p id="dep_detail_book_value" class="text-xl font-bold text-emerald-700 font-mono"></p>
-                    <p id="dep_detail_salvage_limit" class="text-[11px] text-gray-500 mt-0.5"></p>
                 </div>
             </div>
 
@@ -336,7 +333,6 @@
             document.getElementById('dep_detail_name').textContent = d.name || '';
             document.getElementById('dep_detail_meta').textContent = d.code || '';
             document.getElementById('dep_detail_book_value').textContent = d.current_book_value || '₱0.00';
-            document.getElementById('dep_detail_salvage_limit').textContent = d.salvage_limit ? (`Limit: ${d.salvage_limit} (${d.salvage_limit_type || '10% Salvage Limit'})`) : '';
             document.getElementById('dep_detail_cost').textContent = d.acquisition_cost || '₱0.00';
             document.getElementById('dep_detail_purchase_date').textContent = 'Purchased: ' + (d.purchase_date || 'N/A');
             document.getElementById('dep_detail_life').textContent = d.useful_life || 'N/A';

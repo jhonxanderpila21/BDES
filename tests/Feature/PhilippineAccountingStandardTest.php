@@ -134,7 +134,7 @@ class PhilippineAccountingStandardTest extends TestCase
 
         // Book value should be reduced from 120,000 by ~16,286
         $this->assertLessThanOrEqual(105000.00, $asset->current_book_value);
-        $this->assertGreaterThanOrEqual($asset->calculated_salvage_value, $asset->current_book_value);
+        $this->assertGreaterThanOrEqual($asset->depreciation_residual_value, $asset->current_book_value);
     }
 
     public function test_updating_semi_expendable_asset_with_salvage_value_is_rejected_with_coa_statutory_error(): void
