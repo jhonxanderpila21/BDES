@@ -235,8 +235,8 @@ class AssetController extends Controller
                 : ['nullable', 'integer', 'min:1', 'max:50'],
             'warranty_expiry'   => ['nullable', 'date'],
             'location_id'       => ['required', 'exists:locations,id'],
-            'condition'         => ['required', 'in:excellent,good,fair,poor'],
-            'status'            => ['required', 'in:available,deployed,under_maintenance,out_of_service,lost,retired'],
+            'condition'         => ['nullable', 'in:excellent,good,fair,poor'],
+            'status'            => ['nullable', 'in:available,deployed,under_maintenance,out_of_service,lost,retired'],
             'notes'             => ['nullable', 'string'],
         ], ReceiptService::rules());
 
@@ -245,6 +245,10 @@ class AssetController extends Controller
         ]);
 
         $validated = $request->validate($rules, $messages);
+
+        // Default new assets to Good condition & Available status (ready for deployment)
+        $validated['condition'] = $validated['condition'] ?? 'good';
+        $validated['status'] = $validated['status'] ?? 'available';
 
         // Enforce Condition <-> Status correspondence for non-deployed assets
         $conditionStatusMap = [
