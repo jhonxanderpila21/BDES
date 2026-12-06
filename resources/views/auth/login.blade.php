@@ -14,7 +14,7 @@
         <p class="text-sm text-gray-500 mt-1">Welcome back! Please enter your credentials</p>
     </div>
 
-    <form method="POST" action="{{ route('login') }}" class="space-y-4">
+    <form id="loginForm" method="POST" action="{{ route('login') }}" novalidate class="space-y-4">
         @csrf
 
         <!-- Username -->
@@ -27,13 +27,13 @@
                 type="text"
                 name="username"
                 value="{{ old('username') }}"
-                required
-                autofocus
+                {{ $errors->has('password') && !$errors->has('username') ? '' : 'autofocus' }}
                 autocomplete="username"
                 placeholder="Enter your phone number or username"
-                class="w-full px-3.5 py-2.5 bg-white border border-gray-300 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                class="w-full px-3.5 py-2.5 bg-white border {{ $errors->has('username') || $errors->has('email') ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500' }} rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 transition-colors"
             />
-            <x-input-error :messages="$errors->get('username')" class="mt-1.5 text-xs text-red-600" />
+            <p id="username-client-error" class="mt-1.5 text-xs text-red-600 hidden">Please enter your username.</p>
+            <x-input-error id="username-server-error" :messages="$errors->get('username')" class="mt-1.5 text-xs text-red-600" />
             <x-input-error :messages="$errors->get('email')" class="mt-1.5 text-xs text-red-600" />
         </div>
 
@@ -46,12 +46,13 @@
                 id="password"
                 type="password"
                 name="password"
-                required
+                {{ $errors->has('password') && !$errors->has('username') ? 'autofocus' : '' }}
                 autocomplete="current-password"
                 placeholder="Enter your password"
-                class="w-full px-3.5 py-2.5 bg-white border border-gray-300 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                class="w-full px-3.5 py-2.5 bg-white border {{ $errors->has('password') ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500' }} rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 transition-colors"
             />
-            <x-input-error :messages="$errors->get('password')" class="mt-1.5 text-xs text-red-600" />
+            <p id="password-client-error" class="mt-1.5 text-xs text-red-600 hidden">Please enter your password.</p>
+            <x-input-error id="password-server-error" :messages="$errors->get('password')" class="mt-1.5 text-xs text-red-600" />
         </div>
 
         <!-- Remember Me & Forgot Password -->
@@ -86,4 +87,60 @@
             </button>
         </div>
     </form>
+
+    <script>
+        (function () {
+            const form = document.getElementById('loginForm');
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+            const usernameError = document.getElementById('username-client-error');
+            const passwordError = document.getElementById('password-client-error');
+            const usernameServerError = document.getElementById('username-server-error');
+            const passwordServerError = document.getElementById('password-server-error');
+
+            function setFieldError(input, errorEl, serverErrorEl, hasError) {
+                if (serverErrorEl) {
+                    serverErrorEl.classList.add('hidden');
+                }
+                if (hasError) {
+                    errorEl.classList.remove('hidden');
+                    input.classList.remove('border-gray-300', 'focus:ring-blue-500', 'focus:border-blue-500');
+                    input.classList.add('border-red-500', 'focus:ring-red-500', 'focus:border-red-500');
+                } else {
+                    errorEl.classList.add('hidden');
+                    input.classList.remove('border-red-500', 'focus:ring-red-500', 'focus:border-red-500');
+                    input.classList.add('border-gray-300', 'focus:ring-blue-500', 'focus:border-blue-500');
+                }
+            }
+
+            usernameInput.addEventListener('input', function () {
+                if (usernameInput.value.trim() !== '') {
+                    setFieldError(usernameInput, usernameError, usernameServerError, false);
+                }
+            });
+
+            passwordInput.addEventListener('input', function () {
+                if (passwordInput.value !== '') {
+                    setFieldError(passwordInput, passwordError, passwordServerError, false);
+                }
+            });
+
+            form.addEventListener('submit', function (e) {
+                const isUsernameEmpty = usernameInput.value.trim() === '';
+                const isPasswordEmpty = passwordInput.value === '';
+
+                setFieldError(usernameInput, usernameError, usernameServerError, isUsernameEmpty);
+                setFieldError(passwordInput, passwordError, passwordServerError, isPasswordEmpty);
+
+                if (isUsernameEmpty || isPasswordEmpty) {
+                    e.preventDefault();
+                    if (isUsernameEmpty) {
+                        usernameInput.focus();
+                    } else {
+                        passwordInput.focus();
+                    }
+                }
+            });
+        })();
+    </script>
 </x-guest-layout>

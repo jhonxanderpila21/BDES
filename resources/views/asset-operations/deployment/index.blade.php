@@ -19,6 +19,10 @@
         ]"
     >
         <x-slot:actions>
+            <a href="{{ route('deployment.history') }}" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium text-sm shadow-sm">
+                <i class="fas fa-clock-rotate-left text-blue-600"></i>
+                History
+            </a>
             <button onclick="openGenericRecordReturnModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm shadow-sm">
                 <i class="fas fa-undo"></i>
                 Record Return
