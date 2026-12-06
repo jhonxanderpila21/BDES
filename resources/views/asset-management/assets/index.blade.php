@@ -619,7 +619,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <x-form-group label="Condition" required>
-                    <select name="condition" id="edit_asset_condition" required onchange="const m = {excellent:'available', good:'available', fair:'under_maintenance', poor:'out_of_service'}; if(m[this.value] && document.getElementById('edit_asset_status').value !== 'deployed') document.getElementById('edit_asset_status').value = m[this.value];" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                    <select name="condition" id="edit_asset_condition" required onchange="syncEditAssetConditionStatus(true)" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
                         <option value="excellent">Excellent (Available)</option>
                         <option value="good">Good (Available)</option>
                         <option value="fair">Fair (Under Maintenance)</option>
@@ -628,7 +628,7 @@
                 </x-form-group>
 
                 <x-form-group label="Operational Status" required>
-                    <select name="status" id="edit_asset_status" required onchange="const r = {under_maintenance:'fair', out_of_service:'poor'}; if(r[this.value]) document.getElementById('edit_asset_condition').value = r[this.value];" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                    <select name="status" id="edit_asset_status" required onchange="const r = {under_maintenance:'fair', out_of_service:'poor'}; if(r[this.value]) { document.getElementById('edit_asset_condition').value = r[this.value]; syncEditAssetConditionStatus(false); }" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
                         <option value="available">Available</option>
                         <option value="deployed">Deployed in Field</option>
                         <option value="under_maintenance">Under Maintenance</option>
@@ -1154,6 +1154,33 @@
                 window.openModal('add-asset-modal');
             }
 
+            function syncEditAssetConditionStatus(updateValue = true) {
+                const condEl = document.getElementById('edit_asset_condition');
+                const statusEl = document.getElementById('edit_asset_status');
+                if (!condEl || !statusEl) return;
+
+                const cond = condEl.value;
+                const isPoor = cond === 'poor';
+                const isFair = cond === 'fair';
+
+                Array.from(statusEl.options).forEach(opt => {
+                    if (opt.value === 'deployed' || opt.value === 'available') {
+                        opt.disabled = isPoor || isFair;
+                    } else {
+                        opt.disabled = false;
+                    }
+                });
+
+                if (isPoor) {
+                    statusEl.value = 'out_of_service';
+                } else if (updateValue) {
+                    const map = { excellent: 'available', good: 'available', fair: 'under_maintenance', poor: 'out_of_service' };
+                    if (map[cond] && (isFair || statusEl.value !== 'deployed')) {
+                        statusEl.value = map[cond];
+                    }
+                }
+            }
+
             function openEditAssetModal(asset) {
                 const form = document.getElementById('edit-asset-form');
                 form.action = `/assets/${asset.id}`;
@@ -1165,6 +1192,7 @@
                 document.getElementById('edit_asset_manufacturer').value = asset.manufacturer || '';
                 document.getElementById('edit_asset_condition').value = asset.condition || 'good';
                 document.getElementById('edit_asset_status').value = asset.status || 'available';
+                syncEditAssetConditionStatus(false);
                 document.getElementById('edit_asset_location_id').value = asset.location_id || '';
                 document.getElementById('edit_asset_acquisition_cost').value = asset.acquisition_cost || '';
                 document.getElementById('edit_asset_purchase_date').value = asset.purchase_date ? asset.purchase_date.substring(0, 10) : '';

@@ -35,9 +35,15 @@ class AssetController extends Controller
 
         if (!empty($activeDeployedAssetIds)) {
             Asset::whereIn('id', $activeDeployedAssetIds)
+                ->where('condition', '!=', 'poor')
                 ->whereNotIn('status', ['deployed', 'lost', 'retired'])
                 ->update(['status' => 'deployed']);
         }
+
+        // Poor condition assets can never be Available or Deployed in Field
+        Asset::where('condition', 'poor')
+            ->whereIn('status', ['available', 'deployed'])
+            ->update(['status' => 'out_of_service']);
 
         // Release any asset stuck in 'deployed' status when it has no active deployment
         $staleDeployedQuery = Asset::where('status', 'deployed');
@@ -250,14 +256,16 @@ class AssetController extends Controller
         $validated['condition'] = $validated['condition'] ?? 'good';
         $validated['status'] = $validated['status'] ?? 'available';
 
-        // Enforce Condition <-> Status correspondence for non-deployed assets
+        // Enforce Condition <-> Status correspondence (Poor assets can never be Deployed or Available)
         $conditionStatusMap = [
             'excellent' => 'available',
             'good'      => 'available',
             'fair'      => 'under_maintenance',
             'poor'      => 'out_of_service',
         ];
-        if (!in_array($validated['status'], ['deployed', 'lost', 'retired'], true) && isset($conditionStatusMap[$validated['condition']])) {
+        if ($validated['condition'] === 'poor' && !in_array($validated['status'], ['lost', 'retired'], true)) {
+            $validated['status'] = 'out_of_service';
+        } elseif (!in_array($validated['status'], ['deployed', 'lost', 'retired'], true) && isset($conditionStatusMap[$validated['condition']])) {
             $validated['status'] = $conditionStatusMap[$validated['condition']];
         }
 
@@ -447,14 +455,16 @@ class AssetController extends Controller
             'notes'            => 'nullable|string',
         ]);
 
-        // Enforce Condition <-> Status correspondence for non-deployed assets
+        // Enforce Condition <-> Status correspondence (Poor assets can never be Deployed or Available)
         $conditionStatusMap = [
             'excellent' => 'available',
             'good'      => 'available',
             'fair'      => 'under_maintenance',
             'poor'      => 'out_of_service',
         ];
-        if (!in_array($validated['status'], ['deployed', 'lost', 'retired'], true) && isset($conditionStatusMap[$validated['condition']])) {
+        if ($validated['condition'] === 'poor' && !in_array($validated['status'], ['lost', 'retired'], true)) {
+            $validated['status'] = 'out_of_service';
+        } elseif (!in_array($validated['status'], ['deployed', 'lost', 'retired'], true) && isset($conditionStatusMap[$validated['condition']])) {
             $validated['status'] = $conditionStatusMap[$validated['condition']];
         }
 
