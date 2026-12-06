@@ -79,7 +79,7 @@
                 type="text" 
                 name="search" 
                 value="{{ request('search') }}" 
-                placeholder="Search component name or linked asset..."
+                placeholder="Search component code, name, or linked asset..."
                 class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
         </div>
@@ -102,8 +102,8 @@
 
         <select name="sort_by" onchange="this.form.submit()" class="pl-3 pr-9 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
             <option value="id" {{ request('sort_by') === 'id' || !request('sort_by') ? 'selected' : '' }}>Sort: Default</option>
+            <option value="code" {{ request('sort_by') === 'code' ? 'selected' : '' }}>Sort: Component Code</option>
             <option value="name" {{ request('sort_by') === 'name' ? 'selected' : '' }}>Sort: Component Name</option>
-            <option value="quantity" {{ request('sort_by') === 'quantity' ? 'selected' : '' }}>Sort: Quantity</option>
             <option value="condition" {{ request('sort_by') === 'condition' ? 'selected' : '' }}>Sort: Condition</option>
         </select>
 
@@ -121,6 +121,7 @@
             <table class="w-full">
                 <thead class="bg-gray-50 border-b border-gray-200">
                     <tr>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Component Code</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Component Name</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Linked Asset</th>
                         <th class="px-6 py-3 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">Status</th>
@@ -133,6 +134,11 @@
                 <tbody class="divide-y divide-gray-200">
                     @forelse($items as $item)
                         <tr class="hover:bg-blue-50/40 transition-colors cursor-pointer group" onclick="openViewAttachmentModal({{ json_encode($item) }}, '{{ addslashes($item->asset->name ?? '') }}', '{{ addslashes($item->asset->code ?? '') }}');" title="Quick View">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="font-mono text-xs font-bold text-blue-700 bg-blue-50 group-hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg transition-colors">
+                                    {{ $item->code ?? '—' }}
+                                </span>
+                            </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex items-center gap-2.5">
                                     <i class="fas fa-puzzle-piece text-blue-500 text-sm group-hover:scale-110 transition-transform"></i>
@@ -164,7 +170,7 @@
                                 @endphp
                                 @if($item->quantity > 0 && !$isPoorItem)
                                     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <i class="fas fa-check-circle text-[10px]"></i> {{ $item->quantity }} Available
+                                        <i class="fas fa-check-circle text-[10px]"></i> Available
                                     </span>
                                 @else
                                     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
@@ -209,7 +215,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $isReadOnlyStaff ? 4 : 5 }}" class="px-6 py-12 text-center">
+                            <td colspan="{{ $isReadOnlyStaff ? 5 : 6 }}" class="px-6 py-12 text-center">
                                 <x-empty-state 
                                     icon="fas fa-puzzle-piece" 
                                     title="No components found" 
@@ -241,6 +247,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <span id="dtl_attach_type" class="hidden"></span>
+                        <span id="dtl_attach_code" class="inline-block font-mono text-xs font-bold text-blue-700 bg-white border border-blue-200 px-2 py-0.5 rounded-md mb-1">CMP-001</span>
                         <h3 id="dtl_attach_name" class="text-lg font-bold text-gray-900">Component Name</h3>
                     </div>
                     <div class="flex items-center gap-2">
@@ -303,12 +310,55 @@
         {{-- ========================================================================= --}}
         {{-- Add Component Modal --}}
         <x-modal id="add-attachment-modal" title="Add Component">
-            <form action="{{ route('attachments.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+            <form
+                action="{{ route('attachments.store') }}"
+                method="POST"
+                enctype="multipart/form-data"
+                class="space-y-4"
+                x-data="{
+                    qty: 1,
+                    nextNum: {{ (int) ($nextComponentNumber ?? 1) }},
+                    formatCode(n) {
+                        return 'CMP-' + String(n).padStart(3, '0');
+                    },
+                    get previewCodes() {
+                        const q = Math.max(1, Math.min(100, parseInt(this.qty) || 1));
+                        if (q === 1) return this.formatCode(this.nextNum);
+                        if (q <= 4) {
+                            const list = [];
+                            for (let i = 0; i < q; i++) list.push(this.formatCode(this.nextNum + i));
+                            return list.join(', ');
+                        }
+                        return this.formatCode(this.nextNum) + ' to ' + this.formatCode(this.nextNum + q - 1) + ' (' + q + ' codes)';
+                    }
+                }"
+            >
                 @csrf
 
-                <x-form-group label="Component Name" required>
-                    <input type="text" name="name" placeholder="e.g., Heavy Duty Fire Hose (30m)" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                </x-form-group>
+                {{-- Automated Component Code Notice --}}
+                <div class="p-3 bg-blue-50/80 border border-blue-200 rounded-lg text-xs text-blue-800 flex items-start gap-2.5">
+                    <i class="fas fa-magic text-blue-600 mt-0.5 text-sm"></i>
+                    <div>
+                        <p class="font-semibold text-blue-900">Automated Component Code System</p>
+                        <p class="text-blue-700 mt-0.5">
+                            Each component unit is automatically assigned a unique sequential code:
+                            <code class="bg-blue-100 px-1.5 py-0.5 rounded font-bold text-blue-900" x-text="previewCodes"></code>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <x-form-group label="Component Code (Auto)">
+                            <input type="text" readonly :value="previewCodes" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs font-mono font-bold text-blue-700 bg-gray-50 cursor-not-allowed">
+                        </x-form-group>
+                    </div>
+                    <div class="md:col-span-2">
+                        <x-form-group label="Component Name" required>
+                            <input type="text" name="name" placeholder="e.g., Heavy Duty Fire Hose (30m)" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </x-form-group>
+                    </div>
+                </div>
 
                 <input type="hidden" name="type" value="Component">
 
@@ -326,7 +376,8 @@
 
                     <div>
                         <x-form-group label="Quantity" required>
-                            <input type="number" min="0" name="quantity" value="1" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <input type="number" min="1" max="100" name="quantity" x-model="qty" value="1" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <p class="text-[11px] text-gray-500 mt-1">Creates separate coded components.</p>
                         </x-form-group>
                     </div>
                 </div>
@@ -353,30 +404,30 @@
                 @csrf
                 @method('PUT')
 
-                <x-form-group label="Component Name" required>
-                    <input type="text" name="name" id="edit_attach_name" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                </x-form-group>
-
-                <input type="hidden" name="type" id="edit_attach_type" value="Component">
-
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="md:col-span-2">
-                        <x-form-group label="Linked Asset">
-                            <select name="asset_id" id="edit_attach_asset_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                                <option value="">-- Unassigned / General --</option>
-                                @foreach($assets as $ast)
-                                    <option value="{{ $ast->id }}" data-asset-type-id="{{ $ast->type_id }}">{{ $ast->code }} — {{ $ast->name }}</option>
-                                @endforeach
-                            </select>
+                    <div>
+                        <x-form-group label="Component Code">
+                            <input type="text" id="edit_attach_code" readonly class="w-full px-4 py-2 border border-gray-200 rounded-lg text-sm font-mono font-bold text-blue-700 bg-gray-50 cursor-not-allowed">
                         </x-form-group>
                     </div>
-
-                    <div>
-                        <x-form-group label="Quantity" required>
-                            <input type="number" min="0" name="quantity" id="edit_attach_quantity" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <div class="md:col-span-2">
+                        <x-form-group label="Component Name" required>
+                            <input type="text" name="name" id="edit_attach_name" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </x-form-group>
                     </div>
                 </div>
+
+                <input type="hidden" name="type" id="edit_attach_type" value="Component">
+                <input type="hidden" name="quantity" id="edit_attach_quantity" value="1">
+
+                <x-form-group label="Linked Asset">
+                    <select name="asset_id" id="edit_attach_asset_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                        <option value="">-- Unassigned / General --</option>
+                        @foreach($assets as $ast)
+                            <option value="{{ $ast->id }}" data-asset-type-id="{{ $ast->type_id }}">{{ $ast->code }} — {{ $ast->name }}</option>
+                        @endforeach
+                    </select>
+                </x-form-group>
 
                 <x-form-group label="Condition" required>
                     <select name="condition" id="edit_attach_condition" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
@@ -398,6 +449,8 @@
         <script>
             // View Component Modal (Available for all roles)
             function openViewAttachmentModal(attachment, assetName, assetCode, typeName) {
+                const codeEl = document.getElementById('dtl_attach_code');
+                if (codeEl) codeEl.textContent = attachment.code || '—';
                 document.getElementById('dtl_attach_name').textContent = attachment.name || 'Unnamed Component';
                 document.getElementById('dtl_attach_type').textContent = attachment.type || 'General Component';
                 
@@ -477,6 +530,8 @@
                 function openEditAttachmentModal(attachment) {
                     const form = document.getElementById('edit-attachment-form');
                     form.action = `/attachments/${attachment.id}`;
+                    const editCodeEl = document.getElementById('edit_attach_code');
+                    if (editCodeEl) editCodeEl.value = attachment.code || '—';
                     document.getElementById('edit_attach_name').value = attachment.name || '';
                     document.getElementById('edit_attach_type').value = attachment.type || '';
                     const editAttachTypeEl = document.getElementById('edit_attach_asset_type_id');
