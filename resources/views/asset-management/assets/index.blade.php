@@ -10,7 +10,7 @@
     {{-- Page Header --}}
     <x-page-header
         title="Assets"
-        subtitle="Manage barangay disaster equipment inventory, categories, and asset types."
+        subtitle="Manage barangay disaster equipment inventory and categories."
         icon="fas fa-boxes-stacked"
         :is-read-only-staff="$isReadOnlyStaff"
         :breadcrumbs="[
@@ -25,11 +25,6 @@
                     <button onclick="openAddCategoryModal()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm shadow-sm">
                         <i class="fas fa-plus"></i>
                         Add Category
-                    </button>
-                @elseif($activeTab === 'types')
-                    <button onclick="openAddTypeModal()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm shadow-sm">
-                        <i class="fas fa-plus"></i>
-                        Add Asset Type
                     </button>
                 @else
                     <button onclick="openAddAssetModal()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm shadow-sm">
@@ -119,17 +114,6 @@
             <span>Categories</span>
             <span class="ml-1 px-2 py-0.5 text-xs rounded-full {{ $activeTab === 'categories' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600' }}">
                 {{ $categoriesList->total() }}
-            </span>
-        </a>
-
-        <a 
-            href="{{ route('assets.index', ['tab' => 'types']) }}"
-            class="flex items-center gap-2 py-3 px-5 text-sm font-semibold border-b-2 transition-colors {{ $activeTab === 'types' ? 'border-blue-600 text-blue-600 bg-blue-50/40 rounded-t-lg' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }}"
-        >
-            <i class="fas fa-tags"></i>
-            <span>Asset Types</span>
-            <span class="ml-1 px-2 py-0.5 text-xs rounded-full {{ $activeTab === 'types' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600' }}">
-                {{ $typesList->total() }}
             </span>
         </a>
     </div>
@@ -588,20 +572,11 @@
                 </x-form-group>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
                 <x-form-group label="Category" required>
                     <select name="category_id" id="edit_asset_category_id" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
                         @foreach($categories as $cat)
                             <option value="{{ $cat->id }}">{{ $cat->name }}</option>
-                        @endforeach
-                    </select>
-                </x-form-group>
-
-                <x-form-group label="Asset Type">
-                    <select name="type_id" id="edit_asset_type_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                        <option value="">-- None --</option>
-                        @foreach($types as $tp)
-                            <option value="{{ $tp->id }}">{{ $tp->name }}</option>
                         @endforeach
                     </select>
                 </x-form-group>
@@ -1187,7 +1162,8 @@
                 document.getElementById('edit_asset_code').value = asset.code || '';
                 document.getElementById('edit_asset_name').value = asset.name || '';
                 document.getElementById('edit_asset_category_id').value = asset.category_id || '';
-                document.getElementById('edit_asset_type_id').value = asset.type_id || '';
+                const editTypeEl = document.getElementById('edit_asset_type_id');
+                if (editTypeEl) editTypeEl.value = asset.type_id || '';
                 document.getElementById('edit_asset_serial_number').value = asset.serial_number || '';
                 document.getElementById('edit_asset_manufacturer').value = asset.manufacturer || '';
                 document.getElementById('edit_asset_condition').value = asset.condition || 'good';

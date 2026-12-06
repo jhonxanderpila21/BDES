@@ -60,7 +60,7 @@ class AssetController extends Controller
         }
 
         $activeTab = $request->get('tab', 'assets');
-        if (!in_array($activeTab, ['assets', 'categories', 'types'], true)) {
+        if (!in_array($activeTab, ['assets', 'categories'], true)) {
             $activeTab = 'assets';
         }
 

@@ -150,6 +150,9 @@ class AttachmentController extends Controller
             $validated['quantity'] = 1;
         }
 
+        // All newly added components default to Good condition
+        $validated['condition'] = 'good';
+
         // If asset is selected but asset_type_id isn't, attempt to infer from asset
         if (!empty($validated['asset_id']) && empty($validated['asset_type_id'])) {
             $asset = Asset::find($validated['asset_id']);

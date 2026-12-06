@@ -71,55 +71,29 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-                <div class="flex items-center justify-between mb-1">
-                    <label class="block text-sm font-medium text-gray-700">Asset Type</label>
-                    <button type="button" onclick="saveDraftAndOpenTypeModal()" class="text-xs text-blue-600 hover:text-blue-800 font-semibold inline-flex items-center gap-1">
-                        <i class="fas fa-plus text-[10px]"></i> Add New
-                    </button>
-                </div>
-                <select
-                    id="asset_form_type_id"
-                    name="type_id"
-                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                >
-                    <option value="">-- Optional Asset Type --</option>
-                    @php
-                        $selectedTypeId = old('type_id', request('selected_type_id'));
-                    @endphp
-                    @foreach($types ?? [] as $tp)
-                        <option value="{{ $tp->id }}" data-category-id="{{ $tp->category_id }}" {{ (string)$selectedTypeId === (string)$tp->id ? 'selected' : '' }}>
-                            {{ $tp->name }} ({{ $tp->category->name ?? 'General' }})
-                        </option>
-                    @endforeach
-                </select>
+        <div>
+            <div class="flex items-center justify-between mb-1">
+                <label class="block text-sm font-medium text-gray-700">Assigned Location <span class="text-red-500">*</span></label>
+                <a href="{{ route('locations.index', ['return_to' => 'assets']) }}" onclick="saveDraftBeforeRedirect()" class="text-xs text-blue-600 hover:text-blue-800 font-semibold inline-flex items-center gap-1">
+                    <i class="fas fa-plus text-[10px]"></i> Add New
+                </a>
             </div>
-
-            <div>
-                <div class="flex items-center justify-between mb-1">
-                    <label class="block text-sm font-medium text-gray-700">Assigned Location <span class="text-red-500">*</span></label>
-                    <a href="{{ route('locations.index', ['return_to' => 'assets']) }}" onclick="saveDraftBeforeRedirect()" class="text-xs text-blue-600 hover:text-blue-800 font-semibold inline-flex items-center gap-1">
-                        <i class="fas fa-plus text-[10px]"></i> Add New
-                    </a>
-                </div>
-                <select
-                    id="asset_form_location_id"
-                    name="location_id"
-                    required
-                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                >
-                    <option value="">Select Location</option>
-                    @php
-                        $selectedLocId = old('location_id', request('selected_location_id'));
-                    @endphp
-                    @foreach($locations ?? [] as $location)
-                        <option value="{{ $location->id }}" {{ (string)$selectedLocId === (string)$location->id ? 'selected' : '' }}>
-                            {{ $location->name }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
+            <select
+                id="asset_form_location_id"
+                name="location_id"
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+            >
+                <option value="">Select Location</option>
+                @php
+                    $selectedLocId = old('location_id', request('selected_location_id'));
+                @endphp
+                @foreach($locations ?? [] as $location)
+                    <option value="{{ $location->id }}" {{ (string)$selectedLocId === (string)$location->id ? 'selected' : '' }}>
+                        {{ $location->name }}
+                    </option>
+                @endforeach
+            </select>
         </div>
 
         {{-- New assets automatically default to Good condition and Available status (ready for deployment) --}}

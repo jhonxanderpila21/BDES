@@ -79,7 +79,7 @@
                 type="text" 
                 name="search" 
                 value="{{ request('search') }}" 
-                placeholder="Search component name, asset type, or linked asset..."
+                placeholder="Search component name or linked asset..."
                 class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
         </div>
@@ -122,7 +122,6 @@
                 <thead class="bg-gray-50 border-b border-gray-200">
                     <tr>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Component Name</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">For Asset Type</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Linked Asset</th>
                         <th class="px-6 py-3 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">Status</th>
                         <th class="px-6 py-3 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">Condition</th>
@@ -133,10 +132,7 @@
                 </thead>
                 <tbody class="divide-y divide-gray-200">
                     @forelse($items as $item)
-                        @php
-                            $forAssetType = $item->assetType->name ?? 'Any';
-                        @endphp
-                        <tr class="hover:bg-blue-50/40 transition-colors cursor-pointer group" onclick="openViewAttachmentModal({{ json_encode($item) }}, '{{ addslashes($item->asset->name ?? '') }}', '{{ addslashes($item->asset->code ?? '') }}', '{{ addslashes($item->assetType->name ?? '') }}');" title="Quick View">
+                        <tr class="hover:bg-blue-50/40 transition-colors cursor-pointer group" onclick="openViewAttachmentModal({{ json_encode($item) }}, '{{ addslashes($item->asset->name ?? '') }}', '{{ addslashes($item->asset->code ?? '') }}');" title="Quick View">
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex items-center gap-2.5">
                                     <i class="fas fa-puzzle-piece text-blue-500 text-sm group-hover:scale-110 transition-transform"></i>
@@ -144,9 +140,6 @@
                                         <p class="text-sm font-semibold text-gray-900 group-hover:text-blue-600 transition-colors">{{ $item->name }}</p>
                                     </div>
                                 </div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                                {{ $forAssetType }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 @if($item->asset)
@@ -216,7 +209,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $isReadOnlyStaff ? 5 : 6 }}" class="px-6 py-12 text-center">
+                            <td colspan="{{ $isReadOnlyStaff ? 4 : 5 }}" class="px-6 py-12 text-center">
                                 <x-empty-state 
                                     icon="fas fa-puzzle-piece" 
                                     title="No components found" 
@@ -281,14 +274,10 @@
             </div>
 
             {{-- Grid specs --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 gap-4">
                 <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-100">
                     <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Quantity in Stock</span>
                     <span id="dtl_attach_quantity" class="text-base font-bold text-gray-900 block mt-0.5">1</span>
-                </div>
-                <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-100">
-                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">For Asset Type</span>
-                    <span id="dtl_attach_asset_type" class="text-sm font-semibold text-gray-800 block mt-0.5">General</span>
                 </div>
                 <span id="dtl_attach_unit_cost" class="hidden"></span>
             </div>
@@ -323,15 +312,6 @@
 
                 <input type="hidden" name="type" value="Component">
 
-                <x-form-group label="For Asset Type">
-                    <select name="asset_type_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                        <option value="">-- Optional Asset Type --</option>
-                        @foreach($assetTypes as $at)
-                            <option value="{{ $at->id }}">{{ $at->name }}</option>
-                        @endforeach
-                    </select>
-                </x-form-group>
-
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="md:col-span-2">
                         <x-form-group label="Linked Asset">
@@ -351,19 +331,11 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <x-form-group label="Condition" required>
-                        <select name="condition" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                            <option value="good" selected>Good</option>
-                            <option value="fair">Fair</option>
-                            <option value="poor">Poor</option>
-                        </select>
-                    </x-form-group>
+                <input type="hidden" name="condition" value="good">
 
-                    <x-form-group label="Unit Cost (₱)">
-                        <input type="number" step="0.01" min="0" name="unit_cost" placeholder="0.00" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    </x-form-group>
-                </div>
+                <x-form-group label="Unit Cost (₱)">
+                    <input type="number" step="0.01" min="0" name="unit_cost" placeholder="0.00" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </x-form-group>
 
                 {{-- File / Photo / Receipt Input --}}
                 <x-receipt-input label="Proof of Cost / Official Receipt (OR) / Invoice (Optional)" help="Upload official receipt, invoice, or purchase order as proof of cost (PDF, JPG, PNG, WEBP, up to 5 files, 5 MB each)." />
@@ -386,15 +358,6 @@
                 </x-form-group>
 
                 <input type="hidden" name="type" id="edit_attach_type" value="Component">
-
-                <x-form-group label="For Asset Type">
-                    <select name="asset_type_id" id="edit_attach_asset_type_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                        <option value="">-- Optional Asset Type --</option>
-                        @foreach($assetTypes as $at)
-                            <option value="{{ $at->id }}">{{ $at->name }}</option>
-                        @endforeach
-                    </select>
-                </x-form-group>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="md:col-span-2">
@@ -440,9 +403,6 @@
                 
                 const qty = parseInt(attachment.quantity || 0, 10);
                 document.getElementById('dtl_attach_quantity').textContent = qty > 0 ? `${qty} unit(s)` : 'No Available';
-                
-                const compatibleType = typeName || (attachment.asset_type && attachment.asset_type.name ? attachment.asset_type.name : (attachment.assetType ? attachment.assetType.name : 'General'));
-                document.getElementById('dtl_attach_asset_type').textContent = compatibleType;
 
                 // Condition Badge
                 let cond = (attachment.condition || 'good').toLowerCase();
@@ -519,7 +479,8 @@
                     form.action = `/attachments/${attachment.id}`;
                     document.getElementById('edit_attach_name').value = attachment.name || '';
                     document.getElementById('edit_attach_type').value = attachment.type || '';
-                    document.getElementById('edit_attach_asset_type_id').value = attachment.asset_type_id || '';
+                    const editAttachTypeEl = document.getElementById('edit_attach_asset_type_id');
+                    if (editAttachTypeEl) editAttachTypeEl.value = attachment.asset_type_id || '';
                     document.getElementById('edit_attach_asset_id').value = attachment.asset_id || '';
                     document.getElementById('edit_attach_quantity').value = attachment.quantity || 1;
                     let editCond = (attachment.condition || 'good').toLowerCase();
