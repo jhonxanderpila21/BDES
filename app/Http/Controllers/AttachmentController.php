@@ -20,8 +20,13 @@ class AttachmentController extends Controller
 
         // Global High-Level Metrics (Components only)
         $totalAttachments = Attachment::count();
-        $totalAttachmentItems = (int) Attachment::sum('quantity');
-        $availableAttachments = Attachment::where('quantity', '>', 0)->count();
+        $totalAttachmentItems = (int) Attachment::where(function ($q) {
+            $q->whereNull('condition')->orWhere('condition', '!=', 'poor');
+        })->sum('quantity');
+        $availableAttachments = Attachment::where('quantity', '>', 0)
+            ->where(function ($q) {
+                $q->whereNull('condition')->orWhere('condition', '!=', 'poor');
+            })->count();
 
         $metrics = [
             'total_components'       => $totalAttachments,
@@ -64,9 +69,17 @@ class AttachmentController extends Controller
             $attachmentsQuery->where(function ($q) use ($statuses) {
                 foreach ($statuses as $st) {
                     if (strtolower($st) === 'available') {
-                        $q->orWhere('quantity', '>', 0);
+                        $q->orWhere(function ($sub) {
+                            $sub->where('quantity', '>', 0)
+                                ->where(function ($c) {
+                                    $c->whereNull('condition')->orWhere('condition', '!=', 'poor');
+                                });
+                        });
                     } elseif (strtolower($st) === 'not available') {
-                        $q->orWhere('quantity', '<=', 0);
+                        $q->orWhere(function ($sub) {
+                            $sub->where('quantity', '<=', 0)
+                                ->orWhere('condition', 'poor');
+                        });
                     }
                 }
             });
