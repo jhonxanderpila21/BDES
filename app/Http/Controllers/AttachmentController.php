@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Asset;
 use App\Models\AssetAccessory;
+use App\Models\AssetCategory;
 use App\Models\AssetType;
 use App\Models\Attachment;
 use App\Services\AssetAccessoryService;
@@ -40,11 +41,12 @@ class AttachmentController extends Controller
         ];
 
         // Reference Datasets
-        $assets = Asset::with('type')->orderBy('code')->orderBy('name')->get();
+        $assets = Asset::with(['type', 'category'])->orderBy('code')->orderBy('name')->get();
         $assetTypes = AssetType::orderBy('name')->get();
+        $categories = AssetCategory::orderBy('name')->get();
 
         // Components Data Query
-        $attachmentsQuery = Attachment::with(['asset', 'assetType']);
+        $attachmentsQuery = Attachment::with(['asset.category', 'assetType']);
         if ($request->filled('search')) {
             $search = $request->search;
             $attachmentsQuery->where(function ($q) use ($search) {
@@ -53,9 +55,13 @@ class AttachmentController extends Controller
                   ->orWhere('type', 'like', "%{$search}%")
                   ->orWhereHas('asset', function ($aq) use ($search) {
                       $aq->where('name', 'like', "%{$search}%")
-                         ->orWhere('code', 'like', "%{$search}%");
+                         ->orWhere('code', 'like', "%{$search}%")
+                         ->orWhereHas('category', fn ($cq) => $cq->where('name', 'like', "%{$search}%"));
                   });
             });
+        }
+        if ($categoryIds = $this->filterValues($request, 'category_id')) {
+            $attachmentsQuery->whereHas('asset', fn ($aq) => $aq->whereIn('category_id', $categoryIds));
         }
         if ($types = $this->filterValues($request, 'type')) {
             $attachmentsQuery->whereIn('type', $types);
@@ -97,7 +103,17 @@ class AttachmentController extends Controller
 
         $attachments = $attachmentsQuery->orderBy($sortColumn, $sortDir)->paginate(10, ['*'], 'attachments_page')->withQueryString();
         $items = $attachments;
-        $nextComponentNumber = SkuGenerator::nextComponentNumber('CMP');
+        $existingComponentMax = Attachment::withTrashed()
+            ->whereNotNull('code')
+            ->get(['code'])
+            ->reduce(function ($carry, $row) {
+                if (preg_match('/^([A-Z0-9]+)-(\d+)$/', (string) $row->code, $m)) {
+                    $prefix = $m[1];
+                    $num = (int) $m[2];
+                    $carry[$prefix] = max($carry[$prefix] ?? 0, $num);
+                }
+                return $carry;
+            }, []);
 
         return view('asset-management.components-parts.index', compact(
             'activeTab',
@@ -106,7 +122,8 @@ class AttachmentController extends Controller
             'attachments',
             'assets',
             'assetTypes',
-            'nextComponentNumber'
+            'categories',
+            'existingComponentMax'
         ));
     }
 
@@ -168,7 +185,12 @@ class AttachmentController extends Controller
         unset($validated['quantity'], $validated['receipts'], $validated['receipt_reference_number']);
 
         $createdComponents = DB::transaction(function () use ($validated, $quantity, $request) {
-            $codes = SkuGenerator::generateComponentBatch($quantity);
+            $codes = SkuGenerator::generateComponentBatch(
+                $quantity,
+                'CMP',
+                $validated['name'] ?? null,
+                !empty($validated['asset_id']) ? (int) $validated['asset_id'] : null
+            );
             $components = [];
 
             foreach ($codes as $index => $code) {

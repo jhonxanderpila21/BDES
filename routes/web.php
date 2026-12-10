@@ -85,7 +85,7 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('asset-accessories', AssetAccessoryController::class)->except(['create', 'edit']);
 
     // Operations (Deployments & Returns)
-    Route::get('deployment/history', [DeploymentController::class, 'history'])->name('deployment.history');
+    Route::get('deployment/history', fn () => redirect()->route('deployment.index'))->name('deployment.history');
     Route::post('deployment/{deployment}/return', [DeploymentController::class, 'returnAsset'])->name('deployment.return');
     Route::resource('deployment', DeploymentController::class);
     Route::resource('returns', ReturnController::class);

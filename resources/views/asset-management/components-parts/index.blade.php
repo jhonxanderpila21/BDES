@@ -46,8 +46,9 @@
             icon="fas fa-boxes-stacked" 
             color="indigo" 
             subtitle="Items currently in stock" 
-            :href="route('attachments.index', ['status' => 'Available'])"
-            tooltip="Filter by available stock"
+            :href="route('attachments.index', ['status' => 'Available', 'sort_by' => 'quantity', 'sort_dir' => 'desc'])"
+            :active="request('status') === 'Available' && request('sort_by') === 'quantity'"
+            tooltip="Filter and sort by units in stock"
         />
         <x-kpi-card 
             title="Available In-Service" 
@@ -56,7 +57,7 @@
             color="emerald" 
             subtitle="Ready to use" 
             :href="route('attachments.index', ['status' => 'Available'])"
-            :active="request('status') === 'Available'"
+            :active="request('status') === 'Available' && request('sort_by') !== 'quantity'"
             tooltip="Filter by available in-service"
         />
         <x-kpi-card 
@@ -317,19 +318,61 @@
                 class="space-y-4"
                 x-data="{
                     qty: 1,
-                    nextNum: {{ (int) ($nextComponentNumber ?? 1) }},
+                    compName: '',
+                    assetId: '',
+                    existingMax: @js($existingComponentMax ?? []),
+                    get prefix() {
+                        const t = this.compName.trim().toLowerCase();
+                        if (!t) return 'CMP';
+                        if (t.includes('charger')) return 'CHG';
+                        if (t.includes('hose peed')) return 'HP';
+                        if (t.includes('fire hose')) return 'FH';
+                        if (t.includes('spanner')) return 'SPN';
+                        if (t.includes('yabie')) return 'YT';
+                        if (t.includes('vice grip')) return 'VG';
+                        if (t.includes('cutter plier')) return 'CP';
+                        if (t.includes('electrical plier')) return 'EP';
+                        if (t.includes('bull cutter')) return 'BC';
+                        if (t.includes('chainsaw')) return 'CHN';
+                        if (t.includes('machete') || t.includes('sundang')) return 'MCH';
+                        if (t.includes('rope') || t.includes('pisi')) return 'ROP';
+                        if (t.includes('jack')) return 'JCK';
+                        if (t.includes('battery')) return 'BAT';
+                        if (t.includes('extinguisher')) return 'FE';
+                        if (t.includes('aed') || t.includes('electrode')) return 'AED';
+                        if (t.includes('stretcher')) return 'STR';
+                        if (t.includes('radio')) return 'RAD';
+                        if (t.includes('megaphone')) return 'MEG';
+                        if (t.includes('paddle') || t.includes('boat')) return 'BOT';
+                        const cleaned = this.compName.replace(/[^a-zA-Z0-9\s]/g, '').trim();
+                        const words = cleaned.split(/\s+/).filter(Boolean);
+                        if (words.length >= 2) {
+                            const skip = ['and','of','for','the','in','on','at','to','a','an'];
+                            let init = '';
+                            for (const w of words) {
+                                if (!skip.includes(w.toLowerCase())) init += w[0].toUpperCase();
+                                if (init.length >= 4) break;
+                            }
+                            if (init.length >= 2) return init;
+                        }
+                        return (words[0] ? words[0].substring(0, 3).toUpperCase() : 'CMP');
+                    },
+                    get nextNum() {
+                        return (this.existingMax[this.prefix] || 0) + 1;
+                    },
                     formatCode(n) {
-                        return 'CMP-' + String(n).padStart(3, '0');
+                        return this.prefix + '-' + String(n).padStart(3, '0');
                     },
                     get previewCodes() {
                         const q = Math.max(1, Math.min(100, parseInt(this.qty) || 1));
-                        if (q === 1) return this.formatCode(this.nextNum);
+                        const start = this.nextNum;
+                        if (q === 1) return this.formatCode(start);
                         if (q <= 4) {
                             const list = [];
-                            for (let i = 0; i < q; i++) list.push(this.formatCode(this.nextNum + i));
+                            for (let i = 0; i < q; i++) list.push(this.formatCode(start + i));
                             return list.join(', ');
                         }
-                        return this.formatCode(this.nextNum) + ' to ' + this.formatCode(this.nextNum + q - 1) + ' (' + q + ' codes)';
+                        return this.formatCode(start) + ' to ' + this.formatCode(start + q - 1) + ' (' + q + ' codes)';
                     }
                 }"
             >
@@ -355,7 +398,7 @@
                     </div>
                     <div class="md:col-span-2">
                         <x-form-group label="Component Name" required>
-                            <input type="text" name="name" placeholder="e.g., Heavy Duty Fire Hose (30m)" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <input type="text" name="name" x-model="compName" placeholder="e.g., Heavy Duty Fire Hose (30m)" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </x-form-group>
                     </div>
                 </div>
@@ -365,7 +408,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="md:col-span-2">
                         <x-form-group label="Linked Asset">
-                            <select name="asset_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                            <select name="asset_id" x-model="assetId" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
                                 <option value="">-- Unassigned / General --</option>
                                 @foreach($assets as $ast)
                                     <option value="{{ $ast->id }}" data-asset-type-id="{{ $ast->type_id }}">{{ $ast->code }} — {{ $ast->name }}</option>

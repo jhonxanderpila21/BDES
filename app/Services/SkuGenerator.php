@@ -145,11 +145,48 @@ class SkuGenerator
     }
 
     /**
-     * Get the next sequential component number for a given prefix (e.g., 3 for CMP-003).
+     * Derive a clean 2-4 letter uppercase prefix from a component name.
      */
-    public static function nextComponentNumber(string $prefix = 'CMP'): int
+    public static function deriveComponentPrefix(?string $componentName = null): string
     {
-        $prefix = strtoupper(trim($prefix)) ?: 'CMP';
+        $text = trim((string) $componentName);
+        if ($text === '') {
+            return 'CMP';
+        }
+
+        $lower = strtolower($text);
+        if (str_contains($lower, 'charger')) return 'CHG';
+        if (str_contains($lower, 'fire hose') || str_contains($lower, 'hose peed')) return str_contains($lower, 'peed') ? 'HP' : 'FH';
+        if (str_contains($lower, 'spanner')) return 'SPN';
+        if (str_contains($lower, 'yabie')) return 'YT';
+        if (str_contains($lower, 'vice grip')) return 'VG';
+        if (str_contains($lower, 'cutter plier')) return 'CP';
+        if (str_contains($lower, 'electrical plier')) return 'EP';
+        if (str_contains($lower, 'bull cutter')) return 'BC';
+        if (str_contains($lower, 'chainsaw')) return 'CHN';
+        if (str_contains($lower, 'machete') || str_contains($lower, 'sundang')) return 'MCH';
+        if (str_contains($lower, 'rope') || str_contains($lower, 'pisi')) return 'ROP';
+        if (str_contains($lower, 'jack')) return 'JCK';
+        if (str_contains($lower, 'battery')) return 'BAT';
+        if (str_contains($lower, 'extinguisher')) return 'FE';
+        if (str_contains($lower, 'aed') || str_contains($lower, 'electrode')) return 'AED';
+        if (str_contains($lower, 'stretcher')) return 'STR';
+        if (str_contains($lower, 'radio')) return 'RAD';
+        if (str_contains($lower, 'megaphone')) return 'MEG';
+        if (str_contains($lower, 'paddle') || str_contains($lower, 'boat')) return 'BOT';
+
+        $prefix = self::cleanPrefixCandidate($text);
+        return $prefix !== '' ? $prefix : 'CMP';
+    }
+
+    /**
+     * Get the next sequential component number for a given prefix (e.g., 3 for CHG-003).
+     */
+    public static function nextComponentNumber(string $prefix = 'CMP', ?string $componentName = null, ?int $assetId = null): int
+    {
+        $prefix = $componentName !== null && trim($componentName) !== ''
+            ? self::deriveComponentPrefix($componentName)
+            : (strtoupper(trim($prefix)) ?: 'CMP');
 
         $existingCodes = Attachment::withTrashed()
             ->where('code', 'LIKE', "{$prefix}-%")
@@ -170,23 +207,31 @@ class SkuGenerator
     }
 
     /**
-     * Generate N unique sequential component codes (e.g., CMP-001, CMP-002).
+     * Generate N globally unique sequential component codes (e.g., CHG-001, CHG-002, CHG-003)
+     * starting at 001 for each component prefix.
      *
      * @param int $quantity
      * @param string $prefix
+     * @param string|null $componentName
+     * @param int|null $assetId
      * @return array<string>
      */
-    public static function generateComponentBatch(int $quantity = 1, string $prefix = 'CMP'): array
-    {
+    public static function generateComponentBatch(
+        int $quantity = 1,
+        string $prefix = 'CMP',
+        ?string $componentName = null,
+        ?int $assetId = null
+    ): array {
         $quantity = max(1, min($quantity, 100));
-        $prefix = strtoupper(trim($prefix)) ?: 'CMP';
+        $resolvedPrefix = $componentName !== null && trim($componentName) !== ''
+            ? self::deriveComponentPrefix($componentName)
+            : (strtoupper(trim($prefix)) ?: 'CMP');
 
         $generated = [];
-        $candidateNum = self::nextComponentNumber($prefix);
+        $candidateNum = self::nextComponentNumber($resolvedPrefix);
 
         while (count($generated) < $quantity) {
-            $code = sprintf('%s-%03d', $prefix, $candidateNum);
-
+            $code = sprintf('%s-%03d', $resolvedPrefix, $candidateNum);
             if (!in_array($code, $generated, true) && !Attachment::withTrashed()->where('code', $code)->exists()) {
                 $generated[] = $code;
             }
