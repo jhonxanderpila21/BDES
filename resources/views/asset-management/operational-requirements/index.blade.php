@@ -420,7 +420,7 @@
 
             <x-form-group label="Applicable Equipment Type">
                 <select name="asset_type_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-sm">
-                    <option value="">General (Applies to all or multiple equipment)</option>
+                    <option value="">General</option>
                     @foreach($assetTypes as $type)
                         <option value="{{ $type->id }}" {{ old('asset_type_id') == $type->id ? 'selected' : '' }}>
                             {{ $type->name }}

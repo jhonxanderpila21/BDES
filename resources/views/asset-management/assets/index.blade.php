@@ -595,9 +595,9 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <x-form-group label="Condition" required>
                     <select name="condition" id="edit_asset_condition" required onchange="syncEditAssetConditionStatus(true)" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                        <option value="good">Good (Available)</option>
-                        <option value="fair">Fair (Under Maintenance)</option>
-                        <option value="poor">Poor (Out of Service)</option>
+                        <option value="good">Good</option>
+                        <option value="fair">Fair</option>
+                        <option value="poor">Poor</option>
                     </select>
                 </x-form-group>
 

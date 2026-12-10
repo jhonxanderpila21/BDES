@@ -104,8 +104,8 @@
         <select name="timeframe" onchange="this.form.submit()" class="pl-3 pr-8 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
             <option value="">All Time</option>
             <option value="today" {{ request('timeframe') === 'today' ? 'selected' : '' }}>Today</option>
-            <option value="this_week" {{ request('timeframe') === 'this_week' ? 'selected' : '' }}>Past 7 Days (This Week)</option>
-            <option value="this_month" {{ request('timeframe') === 'this_month' ? 'selected' : '' }}>Past 30 Days (This Month)</option>
+            <option value="this_week" {{ request('timeframe') === 'this_week' ? 'selected' : '' }}>Past 7 Days</option>
+            <option value="this_month" {{ request('timeframe') === 'this_month' ? 'selected' : '' }}>Past 30 Days</option>
             <option value="this_year" {{ request('timeframe') === 'this_year' ? 'selected' : '' }}>This Year</option>
         </select>
 
