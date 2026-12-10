@@ -36,7 +36,7 @@ class AssetCategorySeeder extends Seeder
                 'updated_at' => now(),
             ],
             [
-                'name' => 'Communication Devices',
+                'name' => 'Communication',
                 'description' => 'Radios, megaphones, and dispatch equipment for fire and rescue coordination.',
                 'status' => 'active',
                 'created_at' => now(),

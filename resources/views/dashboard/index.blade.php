@@ -248,7 +248,7 @@
                             </div>
 
                             {{-- Detailed Breakdown List Filling Blank Space --}}
-                            <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                            <div class="space-y-2 max-h-80 overflow-y-auto pr-1">
                                 @foreach($assetsByCategory['labels'] as $idx => $label)
                                     @php
                                         $val = $assetsByCategory['data'][$idx] ?? 0;
@@ -262,7 +262,7 @@
                                                 <span class="font-semibold text-[#1F2937] truncate" title="{{ $label }}">{{ $label }}</span>
                                             </div>
                                             <span class="font-bold text-[#1F2937] whitespace-nowrap ml-2">
-                                                {{ $val }} <span class="text-[#6B7280] font-normal">({{ $pct }}%)</span>
+                                                {{ $val }}
                                             </span>
                                         </div>
                                         <div class="w-full bg-[#E5E7EB] rounded-full h-1.5 overflow-hidden">

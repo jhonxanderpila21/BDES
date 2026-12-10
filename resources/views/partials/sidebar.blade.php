@@ -52,8 +52,7 @@
         || $isActive('operational-requirements.*') 
         || $isActive('asset-needs.*');
 
-    $isOperationsActive = $isActive('deployment.*') 
-        || $isActive('returns.*') 
+    $isOperationsActive = $isActive('deployment.history') 
         || $isActive('maintenance.*') 
         || $isActive('maintenance-schedules.*') 
         || $isActive('inspection.*') 
@@ -61,7 +60,9 @@
 
     $isFinancialsActive = $isActive('financials.*');
 
-    $isTrackingActive = $isActive('asset-history.*') 
+    $isTrackingActive = ($isActive('deployment.*') && !$isActive('deployment.history'))
+        || $isActive('returns.*')
+        || $isActive('asset-history.*') 
         || $isActive('locations.*') 
         || $isActive('reports.*')
         || $isActive('archived-records.*');
@@ -197,7 +198,7 @@
                 <button
                     type="button"
                     title="Asset Operations"
-                    @click="window.location.href = '{{ ($isAdmin || $isInventory || $isViewer) ? route('deployment.index') : route('maintenance.index', ['tab' => 'logs']) }}'"
+                    @click="window.location.href = '{{ route('maintenance.index', ['tab' => 'logs']) }}'"
                     :class="sidebarCollapsed ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2'"
                     class="w-full flex items-center rounded-lg text-xs font-bold uppercase tracking-wider transition-colors select-none text-left {{ $headerClass($isOperationsActive) }}"
                 >
@@ -220,16 +221,6 @@
                     class="pl-3 pr-1 space-y-1 border-l-2 {{ $treeBorderClass }} ml-3.5 my-1"
                 >
                     @if($isAdmin || $isInventory || $isViewer)
-                        {{-- Deployments & Returns (Equipment Officer workflow) --}}
-                        <a
-                            href="{{ route('deployment.index') }}"
-                            title="Deployments & Returns"
-                            class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md transition-colors text-xs font-medium {{ $linkClass(($isActive('deployment.*') && !$isActive('deployment.history')) || $isActive('returns.*')) }}"
-                        >
-                            <i class="fas fa-truck-ramp-box w-4 text-center {{ $iconClass(($isActive('deployment.*') && !$isActive('deployment.history')) || $isActive('returns.*')) }}"></i>
-                            <span>Deployments & Returns</span>
-                        </a>
-
                         {{-- Deployment & Return History --}}
                         <a
                             href="{{ route('deployment.history') }}"
@@ -353,6 +344,18 @@
                     x-transition:leave-end="opacity-0 -translate-y-1"
                     class="pl-3 pr-1 space-y-1 border-l-2 {{ $treeBorderClass }} ml-3.5 my-1"
                 >
+                    @if($isAdmin || $isInventory || $isViewer)
+                        {{-- Deployments & Returns --}}
+                        <a
+                            href="{{ route('deployment.index') }}"
+                            title="Deployments & Returns"
+                            class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md transition-colors text-xs font-medium {{ $linkClass(($isActive('deployment.*') && !$isActive('deployment.history')) || $isActive('returns.*')) }}"
+                        >
+                            <i class="fas fa-truck-ramp-box w-4 text-center {{ $iconClass(($isActive('deployment.*') && !$isActive('deployment.history')) || $isActive('returns.*')) }}"></i>
+                            <span>Deployments & Returns</span>
+                        </a>
+                    @endif
+
                     {{-- Asset History / Audit Trail (All Roles) --}}
                     <a
                         href="{{ route('asset-history.index') }}"

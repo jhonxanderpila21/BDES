@@ -1,7 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-m9yLPHQ4.css",
-    "file": "assets/app-BJ_K3Se4.css",
+    "file": "assets/app-CeDSTsgu.css",
     "name": "app",
     "names": [
       "app.css"
@@ -16,7 +15,7 @@
     "isEntry": true
   },
   "resources/js/dashboard-charts.js": {
-    "file": "assets/dashboard-charts-BCh4SU69.js",
+    "file": "assets/dashboard-charts-CtL0_TKA.js",
     "name": "dashboard-charts",
     "src": "resources/js/dashboard-charts.js",
     "isEntry": true
