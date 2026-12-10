@@ -39,7 +39,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Maintenance::class, MaintenancePolicy::class);
 
         // Share real-time notifications with the top navigation bar and sidebar
-        View::composer(['partials.navbar', 'partials.sidebar', 'admin.partials.navbar'], function ($view) {
+        View::composer(['partials.navbar', 'partials.sidebar'], function ($view) {
             $notificationService = app(NotificationService::class);
             $view->with('navbarNotifications', $notificationService->getRecentNotifications(20));
         });

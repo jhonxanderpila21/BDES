@@ -1,3 +1,7 @@
+import Alpine from 'alpinejs';
+
+window.Alpine = Alpine;
+
 // Shared modal state, keyed by the modal's `name`/`id` prop.
 window.ModalStore = window.ModalStore || {};
 
@@ -587,6 +591,20 @@ function initPasswordEyeToggles(root) {
 	(root || document).querySelectorAll('input[type="password"]').forEach(attachEyeToggle);
 }
 
+// MutationObserver catches dynamically injected password inputs (e.g. Alpine modals)
+const _eyeObserver = new MutationObserver((mutations) => {
+	for (const mutation of mutations) {
+		for (const node of mutation.addedNodes) {
+			if (node.nodeType !== 1) continue;
+			if (node.matches && node.matches('input[type="password"]')) {
+				attachEyeToggle(node);
+			} else {
+				node.querySelectorAll && node.querySelectorAll('input[type="password"]').forEach(attachEyeToggle);
+			}
+		}
+	}
+});
+
 function startEyeObserver() {
 	if (document.body) {
 		_eyeObserver.observe(document.body, { childList: true, subtree: true });
@@ -638,16 +656,4 @@ window.addEventListener('modal:opened', () => {
 	}, 50);
 });
 
-// MutationObserver catches dynamically injected password inputs (e.g. Alpine modals)
-const _eyeObserver = new MutationObserver((mutations) => {
-	for (const mutation of mutations) {
-		for (const node of mutation.addedNodes) {
-			if (node.nodeType !== 1) continue;
-			if (node.matches && node.matches('input[type="password"]')) {
-				attachEyeToggle(node);
-			} else {
-				node.querySelectorAll && node.querySelectorAll('input[type="password"]').forEach(attachEyeToggle);
-			}
-		}
-	}
-});
+Alpine.start();
