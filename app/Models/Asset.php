@@ -260,6 +260,16 @@ class Asset extends Model
         return round($cost * \App\Services\PhilippineAccountingStandardService::DEFAULT_RESIDUAL_RATE, 2);
     }
 
+    public function getDepreciationResidualValueAttribute(): float
+    {
+        if (!$this->is_capitalized_ppe) {
+            return 0.0;
+        }
+
+        $cost = (float) ($this->acquisition_cost ?? 0);
+        return round($cost * \App\Services\PhilippineAccountingStandardService::DEPRECIATION_RESIDUAL_RATE, 2);
+    }
+
     public function getDepreciableAmountAttribute(): float
     {
         // Items below ₱50,000 cannot be depreciated under COA standard
@@ -268,7 +278,7 @@ class Asset extends Model
         }
 
         $cost = (float) ($this->acquisition_cost ?? 0);
-        return max(0.0, round($cost - $this->calculated_salvage_value, 2));
+        return max(0.0, round($cost - $this->depreciation_residual_value, 2));
     }
 
     public function getAnnualDepreciationAttribute(): float
@@ -287,7 +297,8 @@ class Asset extends Model
             return 0.0;
         }
 
-        return round($this->annual_depreciation / 12, 2);
+        $life = $this->effective_useful_life;
+        return $life > 0 ? round($this->depreciable_amount / ($life * 12), 2) : 0.0;
     }
 
     public function getAgeInYearsAttribute(): float
@@ -296,7 +307,7 @@ class Asset extends Model
             return 0.0;
         }
 
-        $years = \Carbon\Carbon::parse($this->purchase_date)->floatDiffInYears(now());
+        $years = abs(\Carbon\Carbon::parse($this->purchase_date)->startOfDay()->floatDiffInYears(now()->startOfDay()));
         return max(0.0, round($years, 2));
     }
 
@@ -320,7 +331,7 @@ class Asset extends Model
         }
 
         $val = $cost - $this->accumulated_depreciation;
-        return max($this->calculated_salvage_value, round($val, 2));
+        return max($this->depreciation_residual_value, round($val, 2));
     }
 
     public function getDepreciationPercentageAttribute(): float

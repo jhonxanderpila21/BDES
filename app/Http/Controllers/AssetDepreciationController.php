@@ -18,11 +18,11 @@ class AssetDepreciationController extends Controller
 
         Asset::where('code', 'FH-003')->whereDate('purchase_date', '>', '2021-01-01')->update([
             'purchase_date' => '2020-05-10',
-            'salvage_notes' => '3 rolls of 2½-inch fire hoses (Tanker) — reached end of 5-year lifespan (fully depreciated to 10% salvage value).',
+            'salvage_notes' => '3 rolls of 2½-inch fire hoses (Tanker) — reached end of 5-year lifespan (fully depreciated to 20% salvage value).',
         ]);
         Asset::where('code', 'GEN-001')->whereDate('purchase_date', '>', '2020-01-01')->update([
             'purchase_date' => '2019-05-10',
-            'salvage_notes' => 'Fire station standby 5kVA generator — reached end of 7-year lifespan (fully depreciated to 10% salvage value).',
+            'salvage_notes' => 'Fire station standby 5kVA generator — reached end of 7-year lifespan (fully depreciated to 20% salvage value).',
         ]);
 
         $query = Asset::with(['category', 'location'])
@@ -134,8 +134,11 @@ class AssetDepreciationController extends Controller
                 'Acquisition Cost (PHP)',
                 'Useful Life (Years)',
                 'Age (Years)',
+                'Depreciation Residual Value 20% (PHP)',
                 'Calculated Salvage Value (PHP)',
+                'Depreciable Amount (PHP)',
                 'Annual Depreciation (PHP)',
+                'Monthly Depreciation (PHP)',
                 'Accumulated Depreciation (PHP)',
                 'Current Book Value (PHP)',
                 'Depreciation %',
@@ -152,8 +155,11 @@ class AssetDepreciationController extends Controller
                     number_format($asset->acquisition_cost, 2, '.', ''),
                     $asset->effective_useful_life,
                     $asset->age_in_years,
+                    number_format($asset->depreciation_residual_value, 2, '.', ''),
                     number_format($asset->calculated_salvage_value, 2, '.', ''),
+                    number_format($asset->depreciable_amount, 2, '.', ''),
                     number_format($asset->annual_depreciation, 2, '.', ''),
+                    number_format($asset->monthly_depreciation, 2, '.', ''),
                     number_format($asset->accumulated_depreciation, 2, '.', ''),
                     number_format($asset->current_book_value, 2, '.', ''),
                     $asset->depreciation_percentage . '%',

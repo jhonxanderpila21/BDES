@@ -10,6 +10,7 @@ class Attachment extends Model
     use \App\Models\Concerns\HasReceipts, \App\Traits\Archivable;
 
     protected $fillable = [
+        'code',
         'name',
         'type',
         'asset_type_id',

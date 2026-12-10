@@ -416,9 +416,10 @@ class AssetReadOnlyStaffTest extends TestCase
             'manufacturer'     => 'Isuzu',
             'location_id'      => $this->location->id,
             'condition'        => 'excellent',
-            'status'           => 'available',
-            'acquisition_cost' => 850000.00,
-            'purchase_date'    => '2025-03-01',
+            'status'            => 'available',
+            'acquisition_cost'  => 850000.00,
+            'useful_life_years' => 7,
+            'purchase_date'     => '2025-03-01',
         ]);
         $resAsset->assertRedirect();
         $newAsset = Asset::where('name', 'Isuzu Elf Logistics Truck')->first();

@@ -9,16 +9,20 @@ class PhilippineAccountingStandardService
 {
     /**
      * Statutory capitalization threshold for tangible items.
-     * Set to ₱20,000.00 to capture and track high-value disaster equipment (generators, pumps, radios, rescue gear).
+     * Set to ₱50,000.00 per COA Circular No. 2022-004 for Property, Plant, and Equipment (PPE).
      * Items below this threshold are classified as Semi-Expendable Property and are non-depreciable.
      */
-    public const CAPITALIZATION_THRESHOLD = 20000.00;
+    public const CAPITALIZATION_THRESHOLD = 50000.00;
 
     /**
-     * Standard residual / salvage rate (10%) mandated by COA Circular No. 2003-007
-     * and Government Accounting Manual (GAM) for Local Government Units.
+     * Standard salvage / residual limit rate (20%)
      */
-    public const DEFAULT_RESIDUAL_RATE = 0.10;
+    public const DEFAULT_RESIDUAL_RATE = 0.20;
+
+    /**
+     * Standard residual rate (20%) used in straight-line depreciation value computations.
+     */
+    public const DEPRECIATION_RESIDUAL_RATE = 0.20;
 
     /**
      * Default useful life (in years) by asset category / type under COA GAM for LGUs.
@@ -42,7 +46,7 @@ class PhilippineAccountingStandardService
     }
 
     /**
-     * Check if the asset's acquisition cost qualifies as Semi-Expendable Property (< ₱20,000.00).
+     * Check if the asset's acquisition cost qualifies as Semi-Expendable Property (< ₱50,000.00).
      */
     public static function isSemiExpendable(?float $acquisitionCost): bool
     {
@@ -55,11 +59,11 @@ class PhilippineAccountingStandardService
     public static function getClassification(?float $acquisitionCost): string
     {
         if (self::isCapitalizedPpe($acquisitionCost)) {
-            return 'Capitalized PPE (₱20,000+)';
+            return 'Capitalized PPE (₱50,000+)';
         }
 
         if (self::isSemiExpendable($acquisitionCost)) {
-            return 'Semi-Expendable Property (< ₱20,000)';
+            return 'Semi-Expendable Property (< ₱50,000)';
         }
 
         return 'Unclassified / Zero Cost';
@@ -117,17 +121,29 @@ class PhilippineAccountingStandardService
     }
 
     /**
-     * Compute depreciable amount under Philippine COA Straight-Line method.
-     * Enforces limit: Items < ₱20,000 cannot have depreciation (returns 0.00).
+     * Compute 5% residual value used for depreciation calculations.
      */
-    public static function calculateDepreciableAmount(?float $acquisitionCost, ?float $salvageValue = null): float
+    public static function calculateDepreciationResidualValue(?float $acquisitionCost): float
     {
         if (!self::isCapitalizedPpe($acquisitionCost)) {
             return 0.0;
         }
 
-        $salvage = $salvageValue ?? self::calculateSalvageValue($acquisitionCost);
-        return max(0.0, round($acquisitionCost - $salvage, 2));
+        return round($acquisitionCost * self::DEPRECIATION_RESIDUAL_RATE, 2);
+    }
+
+    /**
+     * Compute depreciable amount under Philippine COA Straight-Line method (using 5% residual value by default).
+     * Enforces limit: Items < ₱50,000 cannot have depreciation (returns 0.00).
+     */
+    public static function calculateDepreciableAmount(?float $acquisitionCost, ?float $residualValue = null): float
+    {
+        if (!self::isCapitalizedPpe($acquisitionCost)) {
+            return 0.0;
+        }
+
+        $residual = $residualValue ?? self::calculateDepreciationResidualValue($acquisitionCost);
+        return max(0.0, round($acquisitionCost - $residual, 2));
     }
 
     /**
@@ -141,18 +157,18 @@ class PhilippineAccountingStandardService
             // Semi-Expendable Property: Non-depreciable, ₱0.00 salvage value
             $attributes['salvage_value'] = 0.00;
             $attributes['salvage_notes'] = $attributes['salvage_notes'] 
-                ?? 'Semi-Expendable Property (< ₱20,000.00 threshold). Non-depreciable; residual value set to ₱0.00.';
+                ?? 'Semi-Expendable Property (< ₱50,000.00 threshold). Non-depreciable; residual value set to ₱0.00.';
             
             // Set useful life to standard lifecycle or existing value, but depreciation accessors evaluate to 0
             if (empty($attributes['useful_life_years'])) {
                 $attributes['useful_life_years'] = self::getStandardUsefulLife($categoryName, $typeName);
             }
         } else {
-            // Capitalized PPE (₱20,000.00+)
+            // Capitalized PPE (₱50,000.00+)
             if (empty($attributes['salvage_value']) || (float) $attributes['salvage_value'] <= 0) {
                 $attributes['salvage_value'] = round($cost * self::DEFAULT_RESIDUAL_RATE, 2);
                 $attributes['salvage_notes'] = $attributes['salvage_notes'] 
-                    ?? 'Standard 10% residual value applied per COA Circular No. 2003-007 / GAM for LGUs.';
+                    ?? 'Standard 20% residual value applied.';
             }
 
             if (empty($attributes['useful_life_years']) || (int) $attributes['useful_life_years'] <= 0) {

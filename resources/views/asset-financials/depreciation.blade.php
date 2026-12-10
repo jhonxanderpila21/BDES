@@ -125,12 +125,13 @@
             <table class="w-full text-left text-sm">
                 <thead class="bg-gray-50 border-b border-gray-200 text-xs font-bold text-gray-700 uppercase tracking-wider">
                     <tr>
-                        <th class="px-4 py-3.5 text-left w-[26%]">Asset Name & Code</th>
-                        <th class="px-4 py-3.5 text-center w-[15%] {{ $activeView === 'purchase_cost' ? 'bg-blue-50/80 text-blue-800' : '' }}">Purchase Cost</th>
-                        <th class="px-4 py-3.5 text-center w-[13%]">Lifespan / Age</th>
-                        <th class="px-4 py-3.5 text-center w-[14%] {{ $activeView === 'yearly_depreciation' ? 'bg-amber-50/80 text-amber-800' : '' }}">Yearly Dep.</th>
+                        <th class="px-4 py-3.5 text-left w-[23%]">Asset Name & Code</th>
+                        <th class="px-4 py-3.5 text-center w-[13%] {{ $activeView === 'purchase_cost' ? 'bg-blue-50/80 text-blue-800' : '' }}">Purchase Cost</th>
+                        <th class="px-4 py-3.5 text-center w-[9%]">Lifespan</th>
+                        <th class="px-4 py-3.5 text-center w-[9%]">Age</th>
+                        <th class="px-4 py-3.5 text-center w-[13%] {{ $activeView === 'yearly_depreciation' ? 'bg-amber-50/80 text-amber-800' : '' }}">Yearly Dep.</th>
                         <th class="px-4 py-3.5 text-center w-[14%] {{ $activeView === 'total_depreciation' ? 'bg-rose-50/80 text-rose-800' : '' }}">Total Depreciated</th>
-                        <th class="px-4 py-3.5 text-center w-[12%] {{ $activeView === 'current_value' ? 'bg-emerald-50/80 text-emerald-800' : '' }}">Current Value</th>
+                        <th class="px-4 py-3.5 text-center w-[13%] {{ $activeView === 'current_value' ? 'bg-emerald-50/80 text-emerald-800' : '' }}">Current Value</th>
                         <th class="px-4 py-3.5 text-right w-[6%]">Actions</th>
                     </tr>
                 </thead>
@@ -143,6 +144,9 @@
                                 'category'                 => $asset->category?->name ?? 'Uncategorized',
                                 'purchase_date'            => $asset->purchase_date?->format('M d, Y') ?? 'No date',
                                 'acquisition_cost'         => '₱' . number_format($asset->acquisition_cost, 2),
+                                'residual_value'           => '₱' . number_format($asset->depreciation_residual_value, 2),
+                                'residual_type'            => '20% Depreciation Residual',
+                                'depreciable_amount'       => '₱' . number_format($asset->depreciable_amount, 2),
                                 'useful_life'              => $asset->effective_useful_life . ' yrs (Age: ' . $asset->age_in_years . ' yrs)',
                                 'annual_depreciation'      => '₱' . number_format($asset->annual_depreciation, 2),
                                 'monthly_depreciation'     => '₱' . number_format($asset->monthly_depreciation, 2) . '/mo',
@@ -163,6 +167,9 @@
                             </td>
                             <td class="px-4 py-3.5 align-middle text-center font-medium text-gray-700 whitespace-nowrap">
                                 {{ $asset->effective_useful_life }} yrs
+                            </td>
+                            <td class="px-4 py-3.5 align-middle text-center font-medium text-gray-700 whitespace-nowrap">
+                                {{ $asset->age_in_years }} yrs
                             </td>
                             <td class="px-4 py-3.5 align-middle text-center font-medium text-gray-700 whitespace-nowrap {{ $activeView === 'yearly_depreciation' ? 'bg-amber-50/30 font-bold' : '' }}">
                                 ₱{{ number_format($asset->annual_depreciation, 2) }}
@@ -191,7 +198,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="p-8 text-center text-gray-500">
+                            <td colspan="8" class="p-8 text-center text-gray-500">
                                 <i class="fas fa-coins text-3xl text-gray-300 mb-2"></i>
                                 <p class="font-medium">No depreciable assets found.</p>
                             </td>
@@ -294,6 +301,16 @@
                     <p id="dep_detail_life" class="font-medium text-gray-900 mt-0.5"></p>
                 </div>
                 <div class="p-3 bg-white rounded-lg border border-gray-200">
+                    <p class="text-xs font-semibold uppercase text-gray-500">Residual Value</p>
+                    <p id="dep_detail_residual" class="font-bold text-gray-900 font-mono mt-0.5"></p>
+                    <p id="dep_detail_residual_type" class="text-xs text-gray-500 mt-0.5"></p>
+                </div>
+                <div class="p-3 bg-white rounded-lg border border-gray-200">
+                    <p class="text-xs font-semibold uppercase text-gray-500">Depreciable Amount</p>
+                    <p id="dep_detail_depreciable" class="font-bold text-gray-900 font-mono mt-0.5"></p>
+                    <p class="text-xs text-gray-500 mt-0.5">AC − RV (20%)</p>
+                </div>
+                <div class="p-3 bg-white rounded-lg border border-gray-200">
                     <p class="text-xs font-semibold uppercase text-gray-500">Yearly Depreciation</p>
                     <p id="dep_detail_annual" class="font-bold text-gray-900 font-mono mt-0.5"></p>
                     <p id="dep_detail_monthly" class="text-xs text-gray-500 mt-0.5"></p>
@@ -319,6 +336,9 @@
             document.getElementById('dep_detail_cost').textContent = d.acquisition_cost || '₱0.00';
             document.getElementById('dep_detail_purchase_date').textContent = 'Purchased: ' + (d.purchase_date || 'N/A');
             document.getElementById('dep_detail_life').textContent = d.useful_life || 'N/A';
+            document.getElementById('dep_detail_residual').textContent = d.residual_value || '₱0.00';
+            document.getElementById('dep_detail_residual_type').textContent = d.residual_type || '';
+            document.getElementById('dep_detail_depreciable').textContent = d.depreciable_amount || '₱0.00';
             document.getElementById('dep_detail_annual').textContent = d.annual_depreciation || '₱0.00';
             document.getElementById('dep_detail_monthly').textContent = d.monthly_depreciation || '';
             document.getElementById('dep_detail_accum').textContent = d.accumulated_depreciation || '₱0.00';

@@ -28,7 +28,7 @@
     </x-page-header>
 
     {{-- Salvage KPI Cards --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <x-kpi-card
             title="Total Salvage Value"
             :value="'₱' . number_format($totalSalvageValue, 2)"
@@ -38,28 +38,6 @@
             :href="route('financials.salvage')"
             :active="!request()->anyFilled(['search', 'category_id', 'salvage_type'])"
             tooltip="Show all salvage records"
-        />
-
-        <x-kpi-card
-            title="Custom Appraised"
-            :value="$customSalvageCount . ' Assets'"
-            icon="fas fa-sliders"
-            color="blue"
-            subtitle="Assets with custom appraised value"
-            :href="route('financials.salvage', ['salvage_type' => 'custom'])"
-            :active="request('salvage_type') === 'custom'"
-            tooltip="Filter by custom appraised assets"
-        />
-
-        <x-kpi-card
-            title="Standard 10% Values"
-            :value="$standardSalvageCount . ' Assets'"
-            icon="fas fa-calculator"
-            color="purple"
-            subtitle="Assets using standard 10% rule"
-            :href="route('financials.salvage', ['salvage_type' => 'standard'])"
-            :active="request('salvage_type') === 'standard'"
-            tooltip="Filter by standard 10% assets"
         />
 
         <x-kpi-card
@@ -98,9 +76,7 @@
             </div>
             <div>
                 <select name="salvage_type" class="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-                    <option value="">All Calculation Types</option>
-                    <option value="custom" {{ request('salvage_type') == 'custom' ? 'selected' : '' }}>Custom Appraised</option>
-                    <option value="standard" {{ request('salvage_type') == 'standard' ? 'selected' : '' }}>Standard (10%)</option>
+                    <option value="">All Records</option>
                     <option value="fully_depreciated" {{ request('salvage_type') == 'fully_depreciated' ? 'selected' : '' }}>Fully Depreciated</option>
                 </select>
             </div>
@@ -120,12 +96,11 @@
             <table class="w-full text-left text-sm">
                 <thead class="bg-gray-50 border-b border-gray-200 text-xs font-bold text-gray-700 uppercase tracking-wider">
                     <tr>
-                        <th class="px-4 py-3.5 text-left w-[28%]">Asset Name & Code</th>
-                        <th class="px-4 py-3.5 text-center w-[18%]">Purchase Cost</th>
-                        <th class="px-4 py-3.5 text-center w-[20%]">Calculation Type</th>
-                        <th class="px-4 py-3.5 text-center w-[14%]">Salvage Value</th>
-                        <th class="px-4 py-3.5 text-center w-[14%]">Current Value</th>
-                        <th class="px-4 py-3.5 text-right w-[6%]">Actions</th>
+                        <th class="px-4 py-3.5 text-left w-[36%]">Asset Name & Code</th>
+                        <th class="px-4 py-3.5 text-center w-[20%]">Purchase Cost</th>
+                        <th class="px-4 py-3.5 text-center w-[18%]">Salvage Value</th>
+                        <th class="px-4 py-3.5 text-center w-[18%]">Current Value</th>
+                        <th class="px-4 py-3.5 text-right w-[8%]">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
@@ -135,10 +110,9 @@
                                 'name'               => $asset->name,
                                 'code'               => $asset->code,
                                 'acquisition_cost'   => '₱' . number_format($asset->acquisition_cost, 2),
-                                'calc_type'          => ($asset->salvage_value !== null && $asset->salvage_value > 0) ? 'Custom Appraised' : 'Standard 10%',
                                 'salvage_value'      => '₱' . number_format($asset->calculated_salvage_value, 2),
                                 'current_book_value' => '₱' . number_format($asset->current_book_value, 2),
-                                'notes'              => $asset->salvage_notes ?: 'Standard 10% residual value under COA rules.',
+                                'notes'              => $asset->salvage_notes ?: 'Standard 20% residual value.',
                             ];
                         @endphp
                         <tr class="hover:bg-blue-50/40 cursor-pointer transition"
@@ -150,17 +124,6 @@
                             </td>
                             <td class="px-4 py-3.5 align-middle text-center font-medium text-gray-900 whitespace-nowrap">
                                 ₱{{ number_format($asset->acquisition_cost, 2) }}
-                            </td>
-                            <td class="px-4 py-3.5 align-middle text-center whitespace-nowrap">
-                                @if($asset->salvage_value !== null && $asset->salvage_value > 0)
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">
-                                        <i class="fas fa-tag text-[10px]"></i> Custom Appraised
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">
-                                        <i class="fas fa-scale-balanced text-[10px]"></i> Standard 10%
-                                    </span>
-                                @endif
                             </td>
                             <td class="px-4 py-3.5 align-middle text-center font-bold whitespace-nowrap text-emerald-700">
                                 ₱{{ number_format($asset->calculated_salvage_value, 2) }}
@@ -187,7 +150,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="p-8 text-center text-gray-500">
+                            <td colspan="5" class="p-8 text-center text-gray-500">
                                 <i class="fas fa-recycle text-3xl text-gray-300 mb-2"></i>
                                 <p class="font-medium">No salvage value records found.</p>
                             </td>
@@ -241,10 +204,10 @@
                         inputmode="decimal"
                         name="salvage_value"
                         x-model="selectedAsset.salvage_value"
-                        placeholder="Leave blank to use standard 10% value"
+                        placeholder="Leave blank to use standard 20% value"
                         class="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                     >
-                    <p class="text-[11px] text-gray-500 mt-1">If blank, standard 10% salvage value is calculated automatically.</p>
+                    <p class="text-[11px] text-gray-500 mt-1">If blank, standard 20% salvage value is calculated automatically.</p>
                 </div>
 
                 <div>
@@ -293,14 +256,10 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-3">
+            <div class="grid grid-cols-2 gap-3">
                 <div class="p-3 bg-white rounded-lg border border-gray-200">
                     <p class="text-xs font-semibold uppercase text-gray-500">Purchase Cost</p>
                     <p id="sal_detail_cost" class="font-bold text-gray-900 font-mono mt-0.5"></p>
-                </div>
-                <div class="p-3 bg-white rounded-lg border border-gray-200">
-                    <p class="text-xs font-semibold uppercase text-gray-500">Calculation</p>
-                    <p id="sal_detail_calc" class="font-medium text-gray-900 mt-0.5"></p>
                 </div>
                 <div class="p-3 bg-white rounded-lg border border-gray-200">
                     <p class="text-xs font-semibold uppercase text-gray-500">Current Value</p>
@@ -325,7 +284,6 @@
             document.getElementById('sal_detail_meta').textContent = s.code || '';
             document.getElementById('sal_detail_salvage').textContent = s.salvage_value || '₱0.00';
             document.getElementById('sal_detail_cost').textContent = s.acquisition_cost || '₱0.00';
-            document.getElementById('sal_detail_calc').textContent = s.calc_type || '';
             document.getElementById('sal_detail_book_value').textContent = s.current_book_value || '₱0.00';
             document.getElementById('sal_detail_notes').textContent = s.notes || '';
             openModal('salvage-details-modal');

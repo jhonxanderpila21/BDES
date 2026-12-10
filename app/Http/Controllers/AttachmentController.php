@@ -7,7 +7,10 @@ use App\Models\AssetAccessory;
 use App\Models\AssetType;
 use App\Models\Attachment;
 use App\Services\AssetAccessoryService;
+use App\Services\ReceiptService;
+use App\Services\SkuGenerator;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AttachmentController extends Controller
 {
@@ -20,8 +23,13 @@ class AttachmentController extends Controller
 
         // Global High-Level Metrics (Components only)
         $totalAttachments = Attachment::count();
-        $totalAttachmentItems = (int) Attachment::sum('quantity');
-        $availableAttachments = Attachment::where('quantity', '>', 0)->count();
+        $totalAttachmentItems = (int) Attachment::where(function ($q) {
+            $q->whereNull('condition')->orWhere('condition', '!=', 'poor');
+        })->sum('quantity');
+        $availableAttachments = Attachment::where('quantity', '>', 0)
+            ->where(function ($q) {
+                $q->whereNull('condition')->orWhere('condition', '!=', 'poor');
+            })->count();
 
         $metrics = [
             'total_components'       => $totalAttachments,
@@ -40,7 +48,8 @@ class AttachmentController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $attachmentsQuery->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
+                $q->where('code', 'like', "%{$search}%")
+                  ->orWhere('name', 'like', "%{$search}%")
                   ->orWhere('type', 'like', "%{$search}%")
                   ->orWhereHas('asset', function ($aq) use ($search) {
                       $aq->where('name', 'like', "%{$search}%")
@@ -64,9 +73,17 @@ class AttachmentController extends Controller
             $attachmentsQuery->where(function ($q) use ($statuses) {
                 foreach ($statuses as $st) {
                     if (strtolower($st) === 'available') {
-                        $q->orWhere('quantity', '>', 0);
+                        $q->orWhere(function ($sub) {
+                            $sub->where('quantity', '>', 0)
+                                ->where(function ($c) {
+                                    $c->whereNull('condition')->orWhere('condition', '!=', 'poor');
+                                });
+                        });
                     } elseif (strtolower($st) === 'not available') {
-                        $q->orWhere('quantity', '<=', 0);
+                        $q->orWhere(function ($sub) {
+                            $sub->where('quantity', '<=', 0)
+                                ->orWhere('condition', 'poor');
+                        });
                     }
                 }
             });
@@ -75,11 +92,12 @@ class AttachmentController extends Controller
         // Sorting & Pagination handling
         $sortDir = strtolower($request->get('sort_dir', 'asc')) === 'desc' ? 'desc' : 'asc';
         $sortBy = $request->get('sort_by');
-        $allowedSorts = ['id', 'name', 'type', 'quantity', 'condition', 'created_at'];
+        $allowedSorts = ['id', 'code', 'name', 'type', 'quantity', 'condition', 'created_at'];
         $sortColumn = in_array($sortBy, $allowedSorts, true) ? $sortBy : 'id';
 
         $attachments = $attachmentsQuery->orderBy($sortColumn, $sortDir)->paginate(10, ['*'], 'attachments_page')->withQueryString();
         $items = $attachments;
+        $nextComponentNumber = SkuGenerator::nextComponentNumber('CMP');
 
         return view('asset-management.components-parts.index', compact(
             'activeTab',
@@ -87,7 +105,8 @@ class AttachmentController extends Controller
             'items',
             'attachments',
             'assets',
-            'assetTypes'
+            'assetTypes',
+            'nextComponentNumber'
         ));
     }
 
@@ -126,16 +145,17 @@ class AttachmentController extends Controller
             'type'          => 'nullable|string|max:255',
             'asset_type_id' => 'nullable|exists:asset_types,id',
             'asset_id'      => 'nullable|exists:assets,id',
-            'quantity'      => 'nullable|integer|min:0',
+            'quantity'      => 'nullable|integer|min:1|max:100',
             'condition'     => 'nullable|string|in:excellent,good,fair,poor',
             'unit_cost'     => 'nullable|numeric|min:0',
-        ], \App\Services\ReceiptService::rules());
+        ], ReceiptService::rules());
 
-        $validated = $request->validate($rules, \App\Services\ReceiptService::messages());
+        $validated = $request->validate($rules, ReceiptService::messages());
 
-        if (empty($validated['quantity'])) {
-            $validated['quantity'] = 1;
-        }
+        $quantity = max(1, (int) ($validated['quantity'] ?? 1));
+
+        // All newly added components default to Good condition
+        $validated['condition'] = 'good';
 
         // If asset is selected but asset_type_id isn't, attempt to infer from asset
         if (!empty($validated['asset_id']) && empty($validated['asset_type_id'])) {
@@ -145,17 +165,42 @@ class AttachmentController extends Controller
             }
         }
 
-        $receiptData = [
-            'receipts' => $validated['receipts'] ?? null,
-            'receipt_reference_number' => $validated['receipt_reference_number'] ?? null,
-        ];
-        unset($validated['receipts'], $validated['receipt_reference_number']);
+        unset($validated['quantity'], $validated['receipts'], $validated['receipt_reference_number']);
 
-        $attachment = Attachment::create($validated);
-        \App\Services\ReceiptService::attachFromRequest($attachment, $request);
+        $createdComponents = DB::transaction(function () use ($validated, $quantity, $request) {
+            $codes = SkuGenerator::generateComponentBatch($quantity);
+            $components = [];
+
+            foreach ($codes as $index => $code) {
+                $recordData = $validated;
+                $recordData['code'] = $code;
+                $recordData['quantity'] = 1;
+
+                $component = Attachment::create($recordData);
+
+                if ($index === 0) {
+                    ReceiptService::attachFromRequest($component, $request);
+                    $component->load('receipts');
+                } elseif (!empty($components[0]) && $components[0]->receipts->isNotEmpty()) {
+                    ReceiptService::linkExisting($components[0]->receipts, $component);
+                }
+
+                $components[] = $component;
+            }
+
+            return $components;
+        });
+
+        $count = count($createdComponents);
+        $first = $createdComponents[0] ?? null;
+        $codeList = collect($createdComponents)->pluck('code')->implode(', ');
+
+        $message = $count > 1
+            ? "Successfully created {$count} components: {$codeList}!"
+            : "Component [{$first?->name}] ({$first?->code}) successfully created!";
 
         return redirect()->route('attachments.index', ['tab' => 'attachments'])
-            ->with('success', 'Attachment successfully created with supporting documents!');
+            ->with('success', $message);
     }
 
     /**

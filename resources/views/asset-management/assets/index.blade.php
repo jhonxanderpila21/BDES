@@ -10,7 +10,7 @@
     {{-- Page Header --}}
     <x-page-header
         title="Assets"
-        subtitle="Manage barangay disaster equipment inventory, categories, and asset types."
+        subtitle="Manage barangay disaster equipment inventory and categories."
         icon="fas fa-boxes-stacked"
         :is-read-only-staff="$isReadOnlyStaff"
         :breadcrumbs="[
@@ -25,11 +25,6 @@
                     <button onclick="openAddCategoryModal()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm shadow-sm">
                         <i class="fas fa-plus"></i>
                         Add Category
-                    </button>
-                @elseif($activeTab === 'types')
-                    <button onclick="openAddTypeModal()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm shadow-sm">
-                        <i class="fas fa-plus"></i>
-                        Add Asset Type
                     </button>
                 @else
                     <button onclick="openAddAssetModal()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm shadow-sm">
@@ -121,17 +116,6 @@
                 {{ $categoriesList->total() }}
             </span>
         </a>
-
-        <a 
-            href="{{ route('assets.index', ['tab' => 'types']) }}"
-            class="flex items-center gap-2 py-3 px-5 text-sm font-semibold border-b-2 transition-colors {{ $activeTab === 'types' ? 'border-blue-600 text-blue-600 bg-blue-50/40 rounded-t-lg' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }}"
-        >
-            <i class="fas fa-tags"></i>
-            <span>Asset Types</span>
-            <span class="ml-1 px-2 py-0.5 text-xs rounded-full {{ $activeTab === 'types' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600' }}">
-                {{ $typesList->total() }}
-            </span>
-        </a>
     </div>
 
     {{-- ========================================================================= --}}
@@ -213,7 +197,9 @@
                             <th class="px-5 py-3.5 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Condition</th>
                             <th class="px-5 py-3.5 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Status</th>
                             <th class="px-5 py-3.5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Location</th>
-                            <th class="px-5 py-3.5 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                            @if(!$isReadOnlyStaff)
+                                <th class="px-5 py-3.5 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200">
@@ -282,9 +268,9 @@
                                 <td class="px-5 py-3.5 align-middle whitespace-nowrap text-xs text-gray-600 text-left">
                                     {{ $asset->location->name ?? 'N/A' }}
                                 </td>
-                                <td class="px-5 py-3.5 align-middle whitespace-nowrap text-right text-sm">
-                                    <div class="flex items-center justify-end gap-1.5">
-                                        @if(!$isReadOnlyStaff)
+                                @if(!$isReadOnlyStaff)
+                                    <td class="px-5 py-3.5 align-middle whitespace-nowrap text-right text-sm">
+                                        <div class="flex items-center justify-end gap-1.5">
                                             {{-- Edit Modal --}}
                                             <button 
                                                 onclick="openEditAssetModal({{ json_encode($asset) }})" 
@@ -302,13 +288,13 @@
                                                     <i class="fas fa-trash"></i>
                                                 </button>
                                             </form>
-                                        @endif
-                                    </div>
-                                </td>
+                                        </div>
+                                    </td>
+                                @endif
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="px-6 py-12 text-center">
+                                <td colspan="{{ $isReadOnlyStaff ? 7 : 8 }}" class="px-6 py-12 text-center">
                                     <x-empty-state icon="fas fa-boxes-stacked" title="No assets found" :description="$isReadOnlyStaff ? 'No assets matching the criteria were found.' : 'Start by clicking Add Asset above to register new equipment.'" />
                                 </td>
                             </tr>
@@ -586,20 +572,11 @@
                 </x-form-group>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
                 <x-form-group label="Category" required>
                     <select name="category_id" id="edit_asset_category_id" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
                         @foreach($categories as $cat)
                             <option value="{{ $cat->id }}">{{ $cat->name }}</option>
-                        @endforeach
-                    </select>
-                </x-form-group>
-
-                <x-form-group label="Asset Type">
-                    <select name="type_id" id="edit_asset_type_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                        <option value="">-- None --</option>
-                        @foreach($types as $tp)
-                            <option value="{{ $tp->id }}">{{ $tp->name }}</option>
                         @endforeach
                     </select>
                 </x-form-group>
@@ -617,7 +594,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <x-form-group label="Condition" required>
-                    <select name="condition" id="edit_asset_condition" required onchange="const m = {excellent:'available', good:'available', fair:'under_maintenance', poor:'out_of_service'}; if(m[this.value] && document.getElementById('edit_asset_status').value !== 'deployed') document.getElementById('edit_asset_status').value = m[this.value];" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                    <select name="condition" id="edit_asset_condition" required onchange="syncEditAssetConditionStatus(true)" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
                         <option value="excellent">Excellent (Available)</option>
                         <option value="good">Good (Available)</option>
                         <option value="fair">Fair (Under Maintenance)</option>
@@ -626,7 +603,7 @@
                 </x-form-group>
 
                 <x-form-group label="Operational Status" required>
-                    <select name="status" id="edit_asset_status" required onchange="const r = {under_maintenance:'fair', out_of_service:'poor'}; if(r[this.value]) document.getElementById('edit_asset_condition').value = r[this.value];" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                    <select name="status" id="edit_asset_status" required onchange="const r = {under_maintenance:'fair', out_of_service:'poor'}; if(r[this.value]) { document.getElementById('edit_asset_condition').value = r[this.value]; syncEditAssetConditionStatus(false); }" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
                         <option value="available">Available</option>
                         <option value="deployed">Deployed in Field</option>
                         <option value="under_maintenance">Under Maintenance</option>
@@ -756,12 +733,6 @@
                         <i class="fas fa-folder-open"></i>
                         <span>Open Full Details</span>
                     </a>
-                    @if(!$isReadOnlyStaff)
-                        <a id="view_asset_deploy_btn" href="#" style="display: none;" class="hidden items-center justify-center gap-1.5 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition-colors">
-                            <i class="fas fa-truck-fast"></i>
-                            <span>Deploy</span>
-                        </a>
-                    @endif
                 </div>
                 <button type="button" onclick="window.closeModal('view-asset-modal')" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-medium transition-colors w-full sm:w-auto">
                     Close
@@ -1152,17 +1123,46 @@
                 window.openModal('add-asset-modal');
             }
 
+            function syncEditAssetConditionStatus(updateValue = true) {
+                const condEl = document.getElementById('edit_asset_condition');
+                const statusEl = document.getElementById('edit_asset_status');
+                if (!condEl || !statusEl) return;
+
+                const cond = condEl.value;
+                const isPoor = cond === 'poor';
+                const isFair = cond === 'fair';
+
+                Array.from(statusEl.options).forEach(opt => {
+                    if (opt.value === 'deployed' || opt.value === 'available') {
+                        opt.disabled = isPoor || isFair;
+                    } else {
+                        opt.disabled = false;
+                    }
+                });
+
+                if (isPoor) {
+                    statusEl.value = 'out_of_service';
+                } else if (updateValue) {
+                    const map = { excellent: 'available', good: 'available', fair: 'under_maintenance', poor: 'out_of_service' };
+                    if (map[cond] && (isFair || statusEl.value !== 'deployed')) {
+                        statusEl.value = map[cond];
+                    }
+                }
+            }
+
             function openEditAssetModal(asset) {
                 const form = document.getElementById('edit-asset-form');
                 form.action = `/assets/${asset.id}`;
                 document.getElementById('edit_asset_code').value = asset.code || '';
                 document.getElementById('edit_asset_name').value = asset.name || '';
                 document.getElementById('edit_asset_category_id').value = asset.category_id || '';
-                document.getElementById('edit_asset_type_id').value = asset.type_id || '';
+                const editTypeEl = document.getElementById('edit_asset_type_id');
+                if (editTypeEl) editTypeEl.value = asset.type_id || '';
                 document.getElementById('edit_asset_serial_number').value = asset.serial_number || '';
                 document.getElementById('edit_asset_manufacturer').value = asset.manufacturer || '';
                 document.getElementById('edit_asset_condition').value = asset.condition || 'good';
                 document.getElementById('edit_asset_status').value = asset.status || 'available';
+                syncEditAssetConditionStatus(false);
                 document.getElementById('edit_asset_location_id').value = asset.location_id || '';
                 document.getElementById('edit_asset_acquisition_cost').value = asset.acquisition_cost || '';
                 document.getElementById('edit_asset_purchase_date').value = asset.purchase_date ? asset.purchase_date.substring(0, 10) : '';
@@ -1236,21 +1236,6 @@
                 const detailsBtn = document.getElementById('view_asset_details_btn');
                 if (detailsBtn) {
                     detailsBtn.href = '/assets/' + asset.id;
-                }
-
-                const deployBtn = document.getElementById('view_asset_deploy_btn');
-                if (deployBtn) {
-                    if (asset.status === 'available' && asset.condition !== 'fair' && asset.condition !== 'poor') {
-                        deployBtn.href = '/deployment/create?asset_id=' + asset.id;
-                        deployBtn.classList.remove('hidden');
-                        deployBtn.classList.add('inline-flex');
-                        deployBtn.style.display = 'inline-flex';
-                    } else {
-                        deployBtn.href = '#';
-                        deployBtn.classList.remove('inline-flex');
-                        deployBtn.classList.add('hidden');
-                        deployBtn.style.display = 'none';
-                    }
                 }
 
                 window.openModal('view-asset-modal');

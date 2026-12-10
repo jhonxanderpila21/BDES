@@ -35,9 +35,15 @@ class AssetController extends Controller
 
         if (!empty($activeDeployedAssetIds)) {
             Asset::whereIn('id', $activeDeployedAssetIds)
+                ->where('condition', '!=', 'poor')
                 ->whereNotIn('status', ['deployed', 'lost', 'retired'])
                 ->update(['status' => 'deployed']);
         }
+
+        // Poor condition assets can never be Available or Deployed in Field
+        Asset::where('condition', 'poor')
+            ->whereIn('status', ['available', 'deployed'])
+            ->update(['status' => 'out_of_service']);
 
         // Release any asset stuck in 'deployed' status when it has no active deployment
         $staleDeployedQuery = Asset::where('status', 'deployed');
@@ -54,7 +60,7 @@ class AssetController extends Controller
         }
 
         $activeTab = $request->get('tab', 'assets');
-        if (!in_array($activeTab, ['assets', 'categories', 'types'], true)) {
+        if (!in_array($activeTab, ['assets', 'categories'], true)) {
             $activeTab = 'assets';
         }
 
@@ -216,32 +222,50 @@ class AssetController extends Controller
         }
         $request->merge($input);
 
+        $costNumeric = isset($input['acquisition_cost']) && is_numeric($input['acquisition_cost'])
+            ? (float) $input['acquisition_cost']
+            : 0.0;
+        $requiresLifespan = $costNumeric >= PhilippineAccountingStandardService::CAPITALIZATION_THRESHOLD;
+
         $rules = array_merge([
-            'name'             => ['required', 'string', 'max:255'],
-            'category_id'      => ['required', 'exists:asset_categories,id'],
-            'type_id'          => ['nullable', 'exists:asset_types,id'],
-            'quantity'         => ['nullable', 'integer', 'min:1', 'max:100'],
-            'serial_number'    => ['nullable', 'string', 'max:255'],
-            'manufacturer'     => ['nullable', 'string', 'max:255'],
-            'purchase_date'    => ['nullable', 'date'],
-            'acquisition_cost' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
-            'warranty_expiry'  => ['nullable', 'date'],
-            'location_id'      => ['required', 'exists:locations,id'],
-            'condition'        => ['required', 'in:excellent,good,fair,poor'],
-            'status'           => ['required', 'in:available,deployed,under_maintenance,out_of_service,lost,retired'],
-            'notes'            => ['nullable', 'string'],
+            'name'              => ['required', 'string', 'max:255'],
+            'category_id'       => ['required', 'exists:asset_categories,id'],
+            'type_id'           => ['nullable', 'exists:asset_types,id'],
+            'quantity'          => ['nullable', 'integer', 'min:1', 'max:100'],
+            'serial_number'     => ['nullable', 'string', 'max:255'],
+            'manufacturer'      => ['nullable', 'string', 'max:255'],
+            'purchase_date'     => ['nullable', 'date'],
+            'acquisition_cost'  => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'useful_life_years' => $requiresLifespan
+                ? ['required', 'integer', 'min:1', 'max:50']
+                : ['nullable', 'integer', 'min:1', 'max:50'],
+            'warranty_expiry'   => ['nullable', 'date'],
+            'location_id'       => ['required', 'exists:locations,id'],
+            'condition'         => ['nullable', 'in:excellent,good,fair,poor'],
+            'status'            => ['nullable', 'in:available,deployed,under_maintenance,out_of_service,lost,retired'],
+            'notes'             => ['nullable', 'string'],
         ], ReceiptService::rules());
 
-        $validated = $request->validate($rules, ReceiptService::messages());
+        $messages = array_merge(ReceiptService::messages(), [
+            'useful_life_years.required' => 'Estimated lifespan (years) is required for assets costing ₱50,000.00 and above.',
+        ]);
 
-        // Enforce Condition <-> Status correspondence for non-deployed assets
+        $validated = $request->validate($rules, $messages);
+
+        // Default new assets to Good condition & Available status (ready for deployment)
+        $validated['condition'] = $validated['condition'] ?? 'good';
+        $validated['status'] = $validated['status'] ?? 'available';
+
+        // Enforce Condition <-> Status correspondence (Poor assets can never be Deployed or Available)
         $conditionStatusMap = [
             'excellent' => 'available',
             'good'      => 'available',
             'fair'      => 'under_maintenance',
             'poor'      => 'out_of_service',
         ];
-        if (!in_array($validated['status'], ['deployed', 'lost', 'retired'], true) && isset($conditionStatusMap[$validated['condition']])) {
+        if ($validated['condition'] === 'poor' && !in_array($validated['status'], ['lost', 'retired'], true)) {
+            $validated['status'] = 'out_of_service';
+        } elseif (!in_array($validated['status'], ['deployed', 'lost', 'retired'], true) && isset($conditionStatusMap[$validated['condition']])) {
             $validated['status'] = $conditionStatusMap[$validated['condition']];
         }
 
@@ -431,14 +455,16 @@ class AssetController extends Controller
             'notes'            => 'nullable|string',
         ]);
 
-        // Enforce Condition <-> Status correspondence for non-deployed assets
+        // Enforce Condition <-> Status correspondence (Poor assets can never be Deployed or Available)
         $conditionStatusMap = [
             'excellent' => 'available',
             'good'      => 'available',
             'fair'      => 'under_maintenance',
             'poor'      => 'out_of_service',
         ];
-        if (!in_array($validated['status'], ['deployed', 'lost', 'retired'], true) && isset($conditionStatusMap[$validated['condition']])) {
+        if ($validated['condition'] === 'poor' && !in_array($validated['status'], ['lost', 'retired'], true)) {
+            $validated['status'] = 'out_of_service';
+        } elseif (!in_array($validated['status'], ['deployed', 'lost', 'retired'], true) && isset($conditionStatusMap[$validated['condition']])) {
             $validated['status'] = $conditionStatusMap[$validated['condition']];
         }
 
@@ -465,12 +491,12 @@ class AssetController extends Controller
             $newCost = (float) $validated['acquisition_cost'];
             if ($newCost < PhilippineAccountingStandardService::CAPITALIZATION_THRESHOLD) {
                 $validated['salvage_value'] = 0.00;
-                $validated['salvage_notes'] = 'Semi-Expendable Property (< ₱20,000.00 threshold). Non-depreciable; residual value set to ₱0.00.';
+                $validated['salvage_notes'] = 'Semi-Expendable Property (< ₱50,000.00 threshold). Non-depreciable; residual value set to ₱0.00.';
             } elseif (($asset->acquisition_cost === null || (float) $asset->acquisition_cost < PhilippineAccountingStandardService::CAPITALIZATION_THRESHOLD) && $newCost >= PhilippineAccountingStandardService::CAPITALIZATION_THRESHOLD) {
-                // Newly capitalized asset: assign standard 10% residual value if not present
+                // Newly capitalized asset: assign standard 20% residual value if not present
                 if (empty($asset->salvage_value) || (float) $asset->salvage_value <= 0) {
                     $validated['salvage_value'] = round($newCost * PhilippineAccountingStandardService::DEFAULT_RESIDUAL_RATE, 2);
-                    $validated['salvage_notes'] = 'Capitalized PPE (₱20,000.00+ threshold). Standard 10% residual value applied per COA Circular No. 2003-007.';
+                    $validated['salvage_notes'] = 'Capitalized PPE (₱50,000.00+ threshold). Standard 20% residual value applied.';
                 }
             }
         }

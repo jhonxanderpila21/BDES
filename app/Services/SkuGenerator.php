@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Asset;
 use App\Models\AssetCategory;
 use App\Models\AssetType;
+use App\Models\Attachment;
 use Illuminate\Support\Str;
 
 class SkuGenerator
@@ -141,6 +142,58 @@ class SkuGenerator
     {
         $batch = self::generateBatch(1, $categoryId, $typeId, $assetName);
         return $batch[0] ?? ('AST-' . strtoupper(Str::random(6)));
+    }
+
+    /**
+     * Get the next sequential component number for a given prefix (e.g., 3 for CMP-003).
+     */
+    public static function nextComponentNumber(string $prefix = 'CMP'): int
+    {
+        $prefix = strtoupper(trim($prefix)) ?: 'CMP';
+
+        $existingCodes = Attachment::withTrashed()
+            ->where('code', 'LIKE', "{$prefix}-%")
+            ->pluck('code')
+            ->toArray();
+
+        $highest = 0;
+        foreach ($existingCodes as $c) {
+            if (preg_match('/^' . preg_quote($prefix, '/') . '-(\d+)$/', $c, $matches)) {
+                $num = (int) $matches[1];
+                if ($num > $highest) {
+                    $highest = $num;
+                }
+            }
+        }
+
+        return $highest + 1;
+    }
+
+    /**
+     * Generate N unique sequential component codes (e.g., CMP-001, CMP-002).
+     *
+     * @param int $quantity
+     * @param string $prefix
+     * @return array<string>
+     */
+    public static function generateComponentBatch(int $quantity = 1, string $prefix = 'CMP'): array
+    {
+        $quantity = max(1, min($quantity, 100));
+        $prefix = strtoupper(trim($prefix)) ?: 'CMP';
+
+        $generated = [];
+        $candidateNum = self::nextComponentNumber($prefix);
+
+        while (count($generated) < $quantity) {
+            $code = sprintf('%s-%03d', $prefix, $candidateNum);
+
+            if (!in_array($code, $generated, true) && !Attachment::withTrashed()->where('code', $code)->exists()) {
+                $generated[] = $code;
+            }
+            $candidateNum++;
+        }
+
+        return $generated;
     }
 }
 
