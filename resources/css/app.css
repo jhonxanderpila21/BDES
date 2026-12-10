@@ -1,13 +1,17 @@
+/* Global stylesheet bundled by Vite (vite.config.js) and loaded in layouts/admin.blade.php and guest layouts. */
+/* Import FontAwesome icon library and Figtree webfont weights (400–700) before Tailwind directives. */
 @import '@fortawesome/fontawesome-free/css/all.min.css';
 @import '@fontsource/figtree/400.css';
 @import '@fontsource/figtree/500.css';
 @import '@fontsource/figtree/600.css';
 @import '@fontsource/figtree/700.css';
 
+/* Inject Tailwind CSS base reset, component classes, and utility classes. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* Hide Alpine.js elements using x-cloak until Alpine initializes and removes the attribute. */
 [x-cloak] { display: none !important; }
 
 /* ==========================================================================
@@ -26,28 +30,32 @@
      ■ White        #FFFFFF  (Cards, content areas)
    ========================================================================== */
 
+/* CSS custom properties defining the BDES design tokens used across stylesheets and components. */
 :root {
-    --bdes-navy: #003366;
-    --bdes-royal-blue: #2563EB;
-    --bdes-green: #2E7D32;
-    --bdes-amber: #F59E0B;
-    --bdes-red: #DC2626;
-    --bdes-light-blue: #60A5FA;
-    --bdes-charcoal: #1F2937;
-    --bdes-slate-gray: #6B7280;
-    --bdes-light-gray: #E5E7EB;
-    --bdes-soft-white: #FAFAF9;
-    --bdes-white: #FFFFFF;
+    --bdes-navy: #003366;       /* Primary brand navy for sidebar, top header, and page titles */
+    --bdes-royal-blue: #2563EB; /* Interactive accent blue for primary buttons and links */
+    --bdes-green: #2E7D32;      /* Success/available status color */
+    --bdes-amber: #F59E0B;      /* Warning/pending status color */
+    --bdes-red: #DC2626;        /* Danger/damaged/required-asterisk color */
+    --bdes-light-blue: #60A5FA; /* Informational badge accent */
+    --bdes-charcoal: #1F2937;   /* Default dark body ink */
+    --bdes-slate-gray: #6B7280; /* Muted secondary ink token */
+    --bdes-light-gray: #E5E7EB; /* Card borders and table row dividers */
+    --bdes-soft-white: #FAFAF9; /* Warm off-white page canvas background */
+    --bdes-white: #FFFFFF;      /* Pure white surface for cards and modals */
 }
 
 /* System-Wide Base Styling — Fluid Viewport Scaling Across All Laptops */
 html {
+    /* Scale root rem dynamically between 11px and 16px based on viewport width. */
     font-size: clamp(11px, 0.98vw, 16px);
+    /* Prevent mobile browsers from auto-inflating font sizes on orientation change. */
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
 }
 
 body {
+    /* Apply the soft-white canvas background and standard 14px-equivalent body typography. */
     background-color: var(--bdes-soft-white) !important;
     color: var(--bdes-charcoal);
     font-size: 0.875rem;
@@ -55,6 +63,7 @@ body {
 }
 
 /* Enforce readable proportional typography across content, tables, forms, and UI elements */
+/* Normalizes small Tailwind text utilities inside <main> so dense data tables and forms remain legible. */
 main,
 main p,
 main span,
@@ -84,7 +93,7 @@ main table td {
     padding-right: 0.75rem !important;
 }
 
-/* Preserve larger headings above 14px */
+/* Preserve larger headings above 14px (overrides the main/* normalization above for heading hierarchy) */
 h1, .text-3xl, .text-2xl {
     font-size: 1.5rem !important;
     line-height: 2rem !important;
@@ -100,12 +109,12 @@ h3, .text-lg, .text-base {
     line-height: 1.5rem !important;
 }
 
-/* Page titles & Headings */
+/* Page titles & Headings: apply official BDES navy color to top-level headings. */
 h1, .page-title {
     color: var(--bdes-navy);
 }
 
-/* Secondary Headings & Text — Enforce black font color instead of gray */
+/* Secondary Headings & Text — Enforce black font color instead of gray for high-contrast readability inside <main>. */
 .text-secondary,
 main .text-gray-400,
 main .text-gray-500,
@@ -122,7 +131,7 @@ main .text-slate-700 {
     color: #000000 !important;
 }
 
-/* Required field asterisks (*) must always render in red */
+/* Required field asterisks (*) must always render in red (paired with colorizeAsterisks() in resources/js/app.js). */
 .text-red-500,
 .text-red-600,
 .text-rose-500,
@@ -133,7 +142,7 @@ label span.text-red-600 {
     color: #DC2626 !important;
 }
 
-/* Primary buttons and links */
+/* Primary buttons and links: standardize royal blue background and darker hover state. */
 .btn-primary,
 button.bg-blue-600,
 a.bg-blue-600 {
@@ -146,7 +155,7 @@ a.bg-blue-600:hover {
     background-color: #1d4ed8 !important;
 }
 
-/* Card & Content Area Borders / Dividers */
+/* Card & Content Area Borders / Dividers: enforce uniform light-gray border token. */
 .border-gray-200 {
     border-color: var(--bdes-light-gray) !important;
 }
@@ -155,7 +164,7 @@ a.bg-blue-600:hover {
     border-color: var(--bdes-light-gray) !important;
 }
 
-/* Status colors */
+/* Status badge helper classes used across asset, maintenance, and report tables. */
 .status-available {
     background-color: rgba(46, 125, 50, 0.1);
     color: var(--bdes-green);
@@ -183,6 +192,7 @@ a.bg-blue-600:hover {
 /* ==========================================================================
    Dropdown Selects: Prevent Chevron Overlapping Text System-Wide
    ========================================================================== */
+/* Reserve right-side padding and align native/Tailwind-Forms select chevron icon cleanly. */
 select,
 select.px-1,
 select.px-2,
@@ -202,16 +212,19 @@ select.p-4 {
 /* ==========================================================================
    Pagination Controls: Dirty White Background + Solid Black Border
    ========================================================================== */
+/* Style custom Laravel pagination buttons inside resources/views/vendor/pagination. */
 nav[aria-label="Pagination Navigation"] .bdes-page-btn {
     background-color: #F5F5F0 !important;
     border: 1px solid #000000 !important;
     color: #000000 !important;
 }
 
+/* Subtle warm darkening when hovering over clickable page links. */
 nav[aria-label="Pagination Navigation"] a.bdes-page-btn:hover {
     background-color: #EAE8E1 !important;
 }
 
+/* Highlight the active page indicator with a darker tint and bold text. */
 nav[aria-label="Pagination Navigation"] .bdes-page-btn.bdes-page-active {
     background-color: #E2E0D8 !important;
     font-weight: 700 !important;

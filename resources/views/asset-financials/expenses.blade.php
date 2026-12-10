@@ -1,9 +1,13 @@
+{{-- Inherit the shared admin layout shell (resources/views/layouts/admin.blade.php) --}}
 @extends('layouts.admin')
 
+{{-- Set the page title for the Asset Expenses Ledger --}}
 @section('title', 'Asset Expenses - BDES')
 
+{{-- Main content section rendered by ExpenseController@index --}}
 @section('content')
     {{-- Header --}}
+    {{-- Displays breadcrumbs and CSV export link carrying current filter query params to ExpenseController@export --}}
     <x-page-header
         title="Asset Expenses"
         subtitle="Unified procurement, maintenance servicing, and parts Expenses Ledger."
@@ -15,6 +19,7 @@
             ['label' => 'Asset Expenses']
         ]"
     >
+        {{-- Export action forwarding active request()->query() filters to `financials.expenses.export` --}}
         <x-slot:actions>
             <a href="{{ route('financials.expenses.export', request()->query()) }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-sm font-medium shadow-sm">
                 <i class="fas fa-file-csv text-emerald-600"></i>
@@ -24,10 +29,14 @@
     </x-page-header>
 
     {{-- Financial KPI Metric Cards --}}
+    {{-- Determine active expense category filter to highlight the matching KPI card --}}
     @php
+        // Default active KPI card to 'all' when no category filter is selected.
         $currCat = request('category', 'all');
     @endphp
+    {{-- Four clickable KPI cards (x-kpi-card) summing expenditures across ExpenseController totals --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        {{-- Total combined expenditures across all expense types --}}
         <x-kpi-card
             title="Total Expenses"
             :value="'₱' . number_format($kpis['total_expenses'], 2)"
@@ -38,6 +47,7 @@
             :active="$currCat === 'all' || empty(request('category'))"
         />
 
+        {{-- Asset procurement purchases filter --}}
         <x-kpi-card
             title="Asset Purchases"
             :value="'₱' . number_format($kpis['assets_total'], 2)"
@@ -49,6 +59,7 @@
             tooltip="Filter by Asset Purchases"
         />
 
+        {{-- Maintenance servicing & repair expenditures filter --}}
         <x-kpi-card
             title="Maintenance & Repairs"
             :value="'₱' . number_format($kpis['maintenance_total'], 2)"
@@ -60,6 +71,7 @@
             tooltip="Filter by Maintenance & Repairs"
         />
 
+        {{-- Combined operational consumables and component parts filter --}}
         <x-kpi-card
             title="Supplies & Parts"
             :value="'₱' . number_format($kpis['supplies_total'] + $kpis['accessories_total'], 2)"
@@ -73,8 +85,10 @@
     </div>
 
     {{-- Filters Card --}}
+    {{-- Multi-criteria filter form submitting GET parameters to ExpenseController@index (`financials.expenses`) --}}
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 mb-6">
         <form action="{{ route('financials.expenses') }}" method="GET" class="space-y-4">
+            {{-- Top row: search keyword, expense category, and sort order --}}
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 {{-- Search --}}
                 <div class="md:col-span-2">
@@ -116,6 +130,7 @@
                 </div>
             </div>
 
+            {{-- Bottom row: date range bounds, minimum cost threshold, and filter reset link --}}
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 pt-2 border-t border-gray-100">
                 {{-- Date From --}}
                 <div>
@@ -166,6 +181,7 @@
     </div>
 
     {{-- Expenses Ledger Table --}}
+    {{-- Card wrapper displaying unified expenditure entries with attached proof-of-cost receipts --}}
     <x-card>
         <div class="overflow-x-auto">
             <table class="w-full">
@@ -182,8 +198,11 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
+                    {{-- Loop through paginated $expenses returned by ExpenseController@index --}}
                     @forelse($expenses as $exp)
+                        {{-- Build JSON payload including ReceiptController@show URLs for openExpenseDetailsModal() --}}
                         @php
+                            // Format expenditure attributes and map attached Receipt models into modal-friendly links.
                             $expenseDetail = [
                                 'category_label' => $exp->category_label,
                                 'item_name'      => $exp->item_name,
@@ -201,6 +220,7 @@
                                 ])->values(),
                             ];
                         @endphp
+                        {{-- Clicking anywhere on the row (outside receipt links/buttons) opens #expense-details-modal --}}
                         <tr class="hover:bg-blue-50/40 cursor-pointer transition-colors"
                             onclick="if(!event.target.closest('button, a, form, input, select')) openExpenseDetailsModal(@json($expenseDetail));"
                             title="Click to view expense details">
@@ -211,7 +231,9 @@
 
                             {{-- Category Badge --}}
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-center align-middle">
+                                {{-- Map expense source module type to x-badge visual variant --}}
                                 @php
+                                    // Select Tailwind badge style corresponding to the source module type.
                                     $badgeVariant = match($exp->type) {
                                         'asset' => 'primary',
                                         'maintenance' => 'warning',
@@ -259,6 +281,7 @@
                             </td>
 
                             {{-- Receipts --}}
+                            {{-- Inline links opening attached receipt files via ReceiptController@show (`receipts.show`) --}}
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-center align-middle">
                                 @if($exp->receipts_count > 0)
                                     <div class="flex items-center justify-center gap-1.5 flex-wrap">
@@ -280,6 +303,7 @@
                             </td>
 
                             {{-- Action --}}
+                            {{-- Explicit Details button opening #expense-details-modal --}}
                             <td class="px-6 py-4 whitespace-nowrap text-center text-sm align-middle">
                                 <button
                                     type="button"
@@ -293,6 +317,7 @@
                             </td>
                         </tr>
                     @empty
+                        {{-- Empty-state row when no expenditures match current filters --}}
                         <tr>
                             <td colspan="8" class="px-6 py-12 text-center">
                                 <x-empty-state 
@@ -306,14 +331,17 @@
                 </tbody>
             </table>
         </div>
+        {{-- Pagination links preserving query parameters --}}
         <div class="px-6 py-4 border-t border-gray-200">
             {{ $expenses->links() }}
         </div>
     </x-card>
 
     {{-- Expense Details Modal Card --}}
+    {{-- Read-only expense breakdown modal hydrated by openExpenseDetailsModal() --}}
     <x-modal id="expense-details-modal" title="Expense Details">
         <div class="space-y-4">
+            {{-- Header summary displaying category pill, item name, reference, and total cost --}}
             <div class="bg-gray-50 rounded-xl p-4 border border-gray-200 flex items-start justify-between gap-4">
                 <div>
                     <span id="exp_detail_category" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 mb-1.5"></span>
@@ -326,6 +354,7 @@
                 </div>
             </div>
 
+            {{-- Metadata grid: date, recorder, quantity, and unit cost --}}
             <div class="grid grid-cols-2 gap-3 text-sm">
                 <div class="p-3 bg-white rounded-lg border border-gray-200">
                     <p class="text-xs font-semibold uppercase text-gray-500">Transaction Date</p>
@@ -345,16 +374,19 @@
                 </div>
             </div>
 
+            {{-- Full notes section preserving line breaks --}}
             <div class="p-3 bg-white rounded-lg border border-gray-200 text-sm">
                 <p class="text-xs font-semibold uppercase text-gray-500 mb-1">Notes</p>
                 <p id="exp_detail_notes" class="text-gray-700 whitespace-pre-line"></p>
             </div>
 
+            {{-- Dynamic receipt anchor container populated safely by openExpenseDetailsModal() --}}
             <div class="p-3 bg-white rounded-lg border border-gray-200 text-sm">
                 <p class="text-xs font-semibold uppercase text-gray-500 mb-1.5">Attached Receipts</p>
                 <div id="exp_detail_receipts" class="flex flex-wrap gap-2"></div>
             </div>
 
+            {{-- Footer close action --}}
             <div class="flex justify-end pt-2 border-t border-gray-200">
                 <button type="button" onclick="closeModal('expense-details-modal')" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-medium transition-colors">
                     Close
@@ -363,8 +395,11 @@
         </div>
     </x-modal>
 
+    {{-- Inline script populating #expense-details-modal and building clickable receipt links --}}
     <script>
+        // Populate the Expense Details modal from the selected row payload and open it.
         function openExpenseDetailsModal(exp) {
+            // Set text fields safely using textContent to prevent HTML injection.
             document.getElementById('exp_detail_category').textContent = exp.category_label || 'Expense';
             document.getElementById('exp_detail_item_name').textContent = exp.item_name || 'N/A';
             document.getElementById('exp_detail_reference').textContent = exp.reference || '';
@@ -375,6 +410,7 @@
             document.getElementById('exp_detail_unit_cost').textContent = exp.unit_cost || '₱0.00';
             document.getElementById('exp_detail_notes').textContent = exp.notes || 'No additional notes recorded.';
 
+            // Rebuild the attached receipts link list linking to ReceiptController@show.
             const receiptsContainer = document.getElementById('exp_detail_receipts');
             receiptsContainer.innerHTML = '';
             if (Array.isArray(exp.receipts) && exp.receipts.length > 0) {
@@ -389,12 +425,14 @@
                     receiptsContainer.appendChild(link);
                 });
             } else {
+                // Render muted placeholder text when no proof-of-cost receipt is attached.
                 const empty = document.createElement('span');
                 empty.className = 'text-xs text-gray-400 italic';
                 empty.textContent = 'No receipt attached';
                 receiptsContainer.appendChild(empty);
             }
 
+            // Open #expense-details-modal via the shared layout modal helper.
             openModal('expense-details-modal');
         }
     </script>

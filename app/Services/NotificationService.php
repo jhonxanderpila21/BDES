@@ -1,7 +1,9 @@
 <?php
 
+// Declare the service namespace for in-app operational notification aggregation.
 namespace App\Services;
 
+// Import all operational Eloquent models surfaced as real-time alerts and activity notifications.
 use App\Models\Asset;
 use App\Models\AuditLog;
 use App\Models\Deployment;
@@ -9,13 +11,24 @@ use App\Models\Inspection;
 use App\Models\Maintenance;
 use App\Models\MaintenanceSchedule;
 use App\Models\ReportedAsset;
+// Import Carbon for date threshold math and human-readable relative timestamps.
 use Carbon\Carbon;
+// Import Collection to assemble, filter, and sort heterogeneous notification arrays.
 use Illuminate\Support\Collection;
+// Import Cache and Route facades (Cache persists read-state across sessions/logins).
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
+// Import Str for truncating long incident descriptions in notification previews.
 use Illuminate\Support\Str;
+// Import Throwable to catch transient DB errors without breaking the global navbar view composer.
 use Throwable;
 
+/**
+ * Compiles live operational notifications for the navbar dropdown and Notifications center.
+ *
+ * Bound in AppServiceProvider (view composer sharing `navbarNotifications`) and injected into
+ * NotificationController (index, recent polling/dropdown, mark-as-read, mark-all-read).
+ */
 class NotificationService
 {
     /**
@@ -31,6 +44,9 @@ class NotificationService
     /**
      * Per-request in-memory cache of compiled notifications keyed by user ID.
      *
+     * Prevents repeated database compilation when both AppServiceProvider view composer and
+     * NotificationController read notifications within the same HTTP request.
+     *
      * @var array<string, Collection<int, array>>
      */
     protected static array $requestCache = [];
@@ -43,14 +59,17 @@ class NotificationService
      */
     public function getAllNotifications(?string $categoryFilter = null): Collection
     {
+        // Key the in-memory cache by authenticated user ID (or 'guest') so read flags match the actor.
         $cacheKey = (string) (auth()->id() ?? 'guest');
 
+        // Compile notifications once per request per user, then reuse cached collection.
         if (!isset(static::$requestCache[$cacheKey])) {
             static::$requestCache[$cacheKey] = $this->buildAllNotifications();
         }
 
         $sorted = static::$requestCache[$cacheKey];
 
+        // Optionally filter by 'unread' or by a specific category slug (e.g. 'maintenance', 'deployment').
         if ($categoryFilter && $categoryFilter !== 'all') {
             if ($categoryFilter === 'unread') {
                 return $sorted->where('is_read', false)->values();
@@ -65,10 +84,15 @@ class NotificationService
     /**
      * Compile all operational notifications from application models.
      *
+     * Aggregates 7 operational sources (maintenance work orders, active deployment returns,
+     * preventive schedules, inspections, reported assets, new equipment, and audit trail events)
+     * and sorts unread items first, newest date descending.
+     *
      * @return Collection<int, array>
      */
     protected function buildAllNotifications(): Collection
     {
+        // Initialize collection for normalized notification items and lookup map of read IDs.
         $notifications = collect();
         $today = Carbon::today();
         $readMap = array_flip($this->getReadNotificationIds());
@@ -87,6 +111,7 @@ class NotificationService
                 $isDueSoon = !$isOverdue && $scheduled->lte($today->copy()->addDays(7));
                 $isExplicitHigh = in_array(strtolower($m->priority ?? ''), ['high', 'emergency', 'urgent'], true);
 
+                // Emit notification only if the work order is overdue, due within 7 days, or high/urgent priority.
                 if ($isOverdue || $isDueSoon || $isExplicitHigh) {
                     $id = 'maint-' . $m->id;
                     $priority = ($isOverdue || $isExplicitHigh) ? 'high' : 'medium';
@@ -94,6 +119,7 @@ class NotificationService
                     $assetName = $m->asset?->name ?? 'Equipment';
                     $assetCode = $m->asset?->code ? " ({$m->asset->code})" : '';
 
+                    // Push standardized notification payload linking to asset detail or maintenance logs.
                     $notifications->push([
                         'id' => $id,
                         'source_id' => $m->id,
@@ -133,6 +159,7 @@ class NotificationService
                 $isOverdue = $returnDate->lt($today);
                 $isDueSoon = !$isOverdue && $returnDate->lte($today->copy()->addDays(3));
 
+                // Notify when an active field deployment is overdue or expected back within 3 days.
                 if ($isOverdue || $isDueSoon) {
                     $id = 'deploy-' . $d->id;
                     $priority = $isOverdue ? 'high' : 'medium';
@@ -140,6 +167,7 @@ class NotificationService
                     $assetName = $d->asset?->name ?? 'Borrowed Asset';
                     $borrower = $d->responsible_person ?: ($d->assigned_team ?: 'Field Team');
 
+                    // Push standardized deployment return reminder payload.
                     $notifications->push([
                         'id' => $id,
                         'source_id' => $d->id,
@@ -176,6 +204,7 @@ class NotificationService
                 $priority = $isOverdue ? 'high' : 'medium';
                 $assetName = $s->asset?->name ?? 'Asset';
 
+                // Push standardized preventive schedule notification linking to asset or maintenance schedules tab.
                 $notifications->push([
                     'id' => $id,
                     'source_id' => $s->id,
@@ -215,6 +244,7 @@ class NotificationService
                 $priority = $isOverdue ? 'high' : 'medium';
                 $assetName = $ins->asset?->name ?? 'Equipment';
 
+                // Push standardized inspection alert linking to asset detail or maintenance inspections tab.
                 $notifications->push([
                     'id' => $id,
                     'source_id' => $ins->id,
@@ -247,10 +277,12 @@ class NotificationService
 
             foreach ($reports as $r) {
                 $reportDate = $r->reported_date ? Carbon::parse($r->reported_date) : Carbon::parse($r->created_at);
+                // Escalate priority to high when the incident involves damage or loss.
                 $isDamage = in_array(strtolower($r->reported_type ?? ''), ['damage', 'lost', 'damaged'], true);
                 $id = 'report-' . $r->id;
                 $priority = $isDamage ? 'high' : 'medium';
 
+                // Push standardized reported-asset notification linking to asset or reported-assets.show.
                 $notifications->push([
                     'id' => $id,
                     'source_id' => $r->id,
@@ -290,9 +322,11 @@ class NotificationService
                 $catName = $asset->category?->name ?? 'Equipment';
                 $locName = $asset->location?->name ? " stored at {$asset->location->name}" : '';
 
+                // Push informational notification announcing newly registered inventory assets.
                 $notifications->push([
                     'id' => $id,
                     'source_id' => $asset->id,
+                    'asset_id' => $asset->id,
                     'category' => 'equipment',
                     'category_label' => 'New Equipment',
                     'title' => 'New Equipment Added: ' . $asset->name,
@@ -324,6 +358,7 @@ class NotificationService
                 $id = 'audit-' . $log->id;
                 $actor = $log->user?->name ?? 'Administrator';
 
+                // Map each audit event type to its UI title, FontAwesome icon, badge color, and filter category.
                 [$titlePrefix, $icon, $color, $cat] = match ($log->event) {
                     'deployed'              => ['Equipment Deployed', 'fas fa-truck-ramp-box', 'bg-blue-50 text-blue-600', 'deployment'],
                     'returned'              => ['Equipment Returned', 'fas fa-rotate-left', 'bg-teal-50 text-teal-600', 'deployment'],
@@ -333,6 +368,7 @@ class NotificationService
                     default                 => ['System Update', 'fas fa-bell', 'bg-blue-50 text-blue-600', 'equipment'],
                 };
 
+                // Resolve destination URL to the referenced asset when possible, or fall back to asset-history.index.
                 $targetUrl = route('asset-history.index');
                 if ($log->auditable_type === Asset::class && $log->auditable_id) {
                     $targetUrl = route('assets.show', $log->auditable_id);
@@ -340,6 +376,7 @@ class NotificationService
                     $targetUrl = route('assets.show', $log->auditable->asset_id);
                 }
 
+                // Push standardized activity broadcast notification item.
                 $notifications->push([
                     'id' => $id,
                     'source_id' => $log->id,
@@ -379,12 +416,16 @@ class NotificationService
 
     /**
      * Retrieve a batch of notifications formatted for the navbar dropdown.
+     *
+     * Used by AppServiceProvider view composer and NotificationController::recent().
      */
     public function getRecentNotifications(int $limit = 15): array
     {
+        // Load full compiled notifications list (cached per request) and compute unread counter.
         $all = $this->getAllNotifications();
         $unreadCount = $all->where('is_read', false)->count();
 
+        // Return summary counts and top $limit notification items for the navbar dropdown.
         return [
             'unread_count' => $unreadCount,
             'total_count' => $all->count(),
@@ -397,6 +438,7 @@ class NotificationService
      */
     public function getReadNotificationIds(): array
     {
+        // Load persisted read IDs from user cache (survives logouts/sessions) when authenticated.
         $userId = auth()->id();
         $cached = [];
         if ($userId) {
@@ -406,11 +448,13 @@ class NotificationService
             }
         }
 
+        // Also read current session IDs so guest or fresh writes are always included.
         $sessionIds = session()->get(self::SESSION_READ_KEY, []);
         if (!is_array($sessionIds)) {
             $sessionIds = [];
         }
 
+        // Merge and deduplicate cache and session read IDs.
         $merged = array_values(array_unique(array_merge($cached, $sessionIds)));
         return $merged;
     }
@@ -420,22 +464,28 @@ class NotificationService
      */
     public function saveReadNotificationIds(array $ids): void
     {
+        // Sanitize to unique non-empty IDs and persist in the user's HTTP session.
         $ids = array_values(array_unique(array_filter($ids)));
         session()->put(self::SESSION_READ_KEY, $ids);
 
+        // Persist in application cache for 60 days per user ID so read state survives across logins.
         $userId = auth()->id();
         if ($userId) {
             Cache::put(self::CACHE_READ_PREFIX . $userId, $ids, now()->addDays(60));
         }
 
+        // Clear per-request static cache so subsequent calls in the same request reflect updated read flags.
         static::$requestCache = [];
     }
 
     /**
      * Mark a specific notification ID as read.
+     *
+     * Called by NotificationController when clicking or dismissing an individual alert.
      */
     public function markAsRead(string $id): void
     {
+        // Append the ID if not already marked read and persist both session and cache stores.
         $read = $this->getReadNotificationIds();
         if (!in_array($id, $read, true)) {
             $read[] = $id;
@@ -450,10 +500,12 @@ class NotificationService
      */
     public function markAllAsRead(?array $ids = null): void
     {
+        // Default to marking every currently compiled notification as read when no explicit list is passed.
         if ($ids === null) {
             $ids = $this->getAllNotifications()->pluck('id')->all();
         }
 
+        // Union existing read IDs with the newly acknowledged IDs and persist.
         $read = $this->getReadNotificationIds();
         $merged = array_unique(array_merge($read, $ids));
         $this->saveReadNotificationIds($merged);

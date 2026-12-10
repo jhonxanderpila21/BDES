@@ -1,10 +1,15 @@
+{{-- Inherit the shared admin layout shell (resources/views/layouts/admin.blade.php) --}}
 @extends('layouts.admin')
 
+{{-- Set the page title for Asset Depreciation Value --}}
 @section('title', 'Depreciation Value - BDES')
 
+{{-- Main content section rendered by AssetDepreciationController@index --}}
 @section('content')
+{{-- Alpine.js scope managing the lifespan edit modal state and selected asset payload --}}
 <div class="space-y-6" x-data="{ editModal: false, selectedAsset: {} }">
     {{-- Header --}}
+    {{-- Displays title, breadcrumbs, and CSV export link to AssetDepreciationController@export --}}
     <x-page-header
         title="Asset Depreciation Value"
         subtitle="Asset Depreciation Schedule & straight-line book value tracking."
@@ -16,6 +21,7 @@
             ['label' => 'Depreciation Value']
         ]"
     >
+        {{-- Export CSV action button connected to route `financials.depreciation.export` --}}
         <x-slot:actions>
             <a
                 href="{{ route('financials.depreciation.export') }}"
@@ -28,10 +34,14 @@
     </x-page-header>
 
     {{-- Financial KPI Cards --}}
+    {{-- Determine which KPI/column is currently highlighted via ?view= query parameter --}}
     @php
+        // Default highlighted column view to 'purchase_cost' when no view query param is present.
         $activeView = request('view', 'purchase_cost');
     @endphp
+    {{-- Four interactive KPI summary cards (x-kpi-card) linking to column-highlight states --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {{-- KPI 1: Sum of acquisition costs across filtered/all depreciable assets --}}
         <x-kpi-card
             title="Total Purchase Cost"
             :value="'₱' . number_format($totalAcquisitionCost, 2)"
@@ -43,6 +53,7 @@
             tooltip="Highlight Purchase Cost column"
         />
 
+        {{-- KPI 2: Sum of accumulated straight-line depreciation --}}
         <x-kpi-card
             title="Total Depreciation"
             :value="'₱' . number_format($totalAccumulatedDepreciation, 2)"
@@ -54,6 +65,7 @@
             tooltip="Highlight Total Depreciated column"
         />
 
+        {{-- KPI 3: Sum of current net book values --}}
         <x-kpi-card
             title="Current Value"
             :value="'₱' . number_format($totalCurrentBookValue, 2)"
@@ -65,6 +77,7 @@
             tooltip="Highlight Current Value column"
         />
 
+        {{-- KPI 4: Sum of annual depreciation expense --}}
         <x-kpi-card
             title="Yearly Depreciation"
             :value="'₱' . number_format($totalAnnualDepreciation, 2)"
@@ -78,8 +91,10 @@
     </div>
 
     {{-- Filter Bar --}}
+    {{-- Filter card submitting GET parameters back to AssetDepreciationController@index --}}
     <x-card class="overflow-visible">
         <form action="{{ route('financials.depreciation') }}" method="GET" class="p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+            {{-- Asset code or name search field --}}
             <div>
                 <input
                     type="text"
@@ -89,6 +104,7 @@
                     class="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
             </div>
+            {{-- Asset category dropdown populated from $categories --}}
             <div>
                 <select name="category_id" class="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                     <option value="">All Categories</option>
@@ -99,6 +115,7 @@
                     @endforeach
                 </select>
             </div>
+            {{-- Asset operational status filter --}}
             <div>
                 <select name="status" class="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                     <option value="">All Statuses</option>
@@ -109,6 +126,7 @@
                     <option value="retired" {{ request('status') == 'retired' ? 'selected' : '' }}>Retired</option>
                 </select>
             </div>
+            {{-- Reset link rendered when any filter parameter is active --}}
             <div class="flex items-center gap-2">
                 @if(request()->anyFilled(['search', 'category_id', 'status']))
                     <a href="{{ route('financials.depreciation') }}" class="px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-sm font-semibold transition shadow-xs">
@@ -120,6 +138,7 @@
     </x-card>
 
     {{-- Depreciation Schedule Table --}}
+    {{-- Paginated straight-line depreciation table with dynamic column highlighting matching $activeView --}}
     <x-card :padding="false">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
@@ -136,8 +155,11 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
+                    {{-- Loop over paginated $assets with computed Asset model depreciation accessors --}}
                     @forelse($assets as $asset)
+                        {{-- Pre-format depreciation breakdown for the row-click details modal --}}
                         @php
+                            // Serialize formatted Asset model depreciation accessors for openDepreciationDetailsModal().
                             $depDetail = [
                                 'name'                     => $asset->name,
                                 'code'                     => $asset->code,
@@ -155,31 +177,40 @@
                                 'current_book_value'       => '₱' . number_format($asset->current_book_value, 2),
                             ];
                         @endphp
+                        {{-- Row click opens #depreciation-details-modal unless an inner button/input was clicked --}}
                         <tr class="hover:bg-blue-50/40 cursor-pointer transition"
                             onclick='if(!event.target.closest("button, a, form, input, select")) openDepreciationDetailsModal(@json($depDetail));'
                             title="Click to view depreciation details">
+                            {{-- Asset name and monospace code --}}
                             <td class="px-4 py-3.5 align-middle text-left">
                                 <div class="font-semibold text-gray-900">{{ $asset->name }}</div>
                                 <div class="text-xs font-mono font-bold text-blue-700 mt-0.5">{{ $asset->code }}</div>
                             </td>
+                            {{-- Original purchase/acquisition cost --}}
                             <td class="px-4 py-3.5 align-middle text-center font-medium text-gray-900 whitespace-nowrap {{ $activeView === 'purchase_cost' ? 'bg-blue-50/30 font-bold' : '' }}">
                                 ₱{{ number_format($asset->acquisition_cost, 2) }}
                             </td>
+                            {{-- Effective useful life in years --}}
                             <td class="px-4 py-3.5 align-middle text-center font-medium text-gray-700 whitespace-nowrap">
                                 {{ $asset->effective_useful_life }} yrs
                             </td>
+                            {{-- Elapsed asset age in years since purchase --}}
                             <td class="px-4 py-3.5 align-middle text-center font-medium text-gray-700 whitespace-nowrap">
                                 {{ $asset->age_in_years }} yrs
                             </td>
+                            {{-- Straight-line annual depreciation --}}
                             <td class="px-4 py-3.5 align-middle text-center font-medium text-gray-700 whitespace-nowrap {{ $activeView === 'yearly_depreciation' ? 'bg-amber-50/30 font-bold' : '' }}">
                                 ₱{{ number_format($asset->annual_depreciation, 2) }}
                             </td>
+                            {{-- Accumulated depreciation to date --}}
                             <td class="px-4 py-3.5 align-middle text-center text-rose-600 font-semibold whitespace-nowrap {{ $activeView === 'total_depreciation' ? 'bg-rose-50/30 font-bold' : '' }}">
                                 ₱{{ number_format($asset->accumulated_depreciation, 2) }}
                             </td>
+                            {{-- Remaining book value after accumulated depreciation --}}
                             <td class="px-4 py-3.5 align-middle text-center whitespace-nowrap {{ $activeView === 'current_value' ? 'bg-emerald-50/30' : '' }}">
                                 <div class="font-bold text-emerald-700">₱{{ number_format($asset->current_book_value, 2) }}</div>
                             </td>
+                            {{-- Button opening the Alpine lifespan edit modal with selectedAsset state --}}
                             <td class="px-4 py-3.5 align-middle text-right whitespace-nowrap">
                                 <button
                                     type="button"
@@ -197,6 +228,7 @@
                             </td>
                         </tr>
                     @empty
+                        {{-- Empty table message when no depreciable assets match --}}
                         <tr>
                             <td colspan="8" class="p-8 text-center text-gray-500">
                                 <i class="fas fa-coins text-3xl text-gray-300 mb-2"></i>
@@ -208,6 +240,7 @@
             </table>
         </div>
 
+        {{-- Render pagination bar only when assets span multiple pages --}}
         @if($assets->hasPages())
             <div class="p-4 border-t border-gray-200">
                 {{ $assets->links() }}
@@ -216,6 +249,7 @@
     </x-card>
 
     {{-- Edit Parameters Modal --}}
+    {{-- Alpine-driven modal updating an asset's useful_life_years via AssetDepreciationController@update --}}
     <div
         x-show="editModal"
         x-cloak
@@ -224,6 +258,7 @@
         class="fixed inset-0 z-50 overflow-y-auto bg-black bg-opacity-50 flex items-center justify-center p-4"
         x-transition
     >
+        {{-- Modal dialog panel closing on outside click --}}
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4" @click.outside="if (editModal) { editModal = false; selectedAsset = {}; window.resetModalForm($el); }">
             <div class="flex items-center justify-between border-b border-gray-200 pb-3">
                 <h3 class="text-base font-bold text-gray-900">
@@ -234,13 +269,16 @@
                 </button>
             </div>
 
+            {{-- Form dynamically bound to POST /financials/depreciation/{id} (`financials.depreciation.update`) --}}
             <form :action="'/financials/depreciation/' + selectedAsset.id" method="POST" class="space-y-4">
                 @csrf
+                {{-- Selected asset code and name summary --}}
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Asset</label>
                     <p class="text-sm font-bold text-gray-900" x-text="selectedAsset.code + ' - ' + selectedAsset.name"></p>
                 </div>
 
+                {{-- Editable useful life input (1-50 years) bound via x-model --}}
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">
                         Estimated Lifespan (Years) <span class="text-red-500">*</span>
@@ -257,6 +295,7 @@
                     <p class="text-[11px] text-gray-500 mt-1">Typical lifespan for barangay equipment is 5 to 10 years</p>
                 </div>
 
+                {{-- Cancel and Save Changes buttons --}}
                 <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-200">
                     <button
                         type="button"
@@ -277,8 +316,10 @@
     </div>
 
     {{-- Depreciation Details Modal --}}
+    {{-- Read-only breakdown modal populated by openDepreciationDetailsModal() --}}
     <x-modal id="depreciation-details-modal" title="Depreciation Details">
         <div class="space-y-4 text-sm">
+            {{-- Header card showing asset identity and current book value --}}
             <div class="bg-gray-50 rounded-xl p-4 border border-gray-200 flex items-start justify-between gap-4">
                 <div>
                     <h4 id="dep_detail_name" class="text-base font-bold text-gray-900"></h4>
@@ -290,6 +331,7 @@
                 </div>
             </div>
 
+            {{-- Six-tile grid displaying purchase cost, lifespan/age, residual, depreciable base, yearly/monthly, and total depreciation --}}
             <div class="grid grid-cols-2 gap-3">
                 <div class="p-3 bg-white rounded-lg border border-gray-200">
                     <p class="text-xs font-semibold uppercase text-gray-500">Purchase Cost</p>
@@ -322,13 +364,16 @@
                 </div>
             </div>
 
+            {{-- Footer close button --}}
             <div class="flex justify-end pt-2 border-t border-gray-200">
                 <button type="button" onclick="closeModal('depreciation-details-modal')" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-medium">Close</button>
             </div>
         </div>
     </x-modal>
 
+    {{-- Inline script populating #depreciation-details-modal when a schedule row is clicked --}}
     <script>
+        // Populate the Depreciation Details modal DOM nodes from the serialized row object and open the modal.
         function openDepreciationDetailsModal(d) {
             document.getElementById('dep_detail_name').textContent = d.name || '';
             document.getElementById('dep_detail_meta').textContent = d.code || '';
@@ -343,6 +388,7 @@
             document.getElementById('dep_detail_monthly').textContent = d.monthly_depreciation || '';
             document.getElementById('dep_detail_accum').textContent = d.accumulated_depreciation || '₱0.00';
             document.getElementById('dep_detail_pct').textContent = d.depreciation_pct || '';
+            // Trigger the global modal helper defined in layouts.admin.
             openModal('depreciation-details-modal');
         }
     </script>

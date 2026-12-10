@@ -1,7 +1,9 @@
 <?php
 
+// Declare the controller namespace under App\Http\Controllers
 namespace App\Http\Controllers;
 
+// Import Eloquent models, lifecycle/audit services, request, transaction/authorization facades, and Rule validator
 use App\Models\Asset;
 use App\Models\AssetReturn;
 use App\Models\Deployment;
@@ -14,13 +16,19 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
+/**
+ * Resource and workflow controller for Asset Deployments & Returns (routes/web.php: deployment.*, deployment.history, deployment.return).
+ * Manages dispatching available equipment, tracking return custody/condition, rendering unified history logs, and updating/deleting dispatches.
+ */
 class DeploymentController extends Controller
 {
     /**
      * Display a listing of deployments and returns.
+     * Handles GET /deployment (route 'deployment.index') and renders resources/views/asset-operations/deployment/index.blade.php.
      */
     public function index(Request $request)
     {
+        // Eager-load asset taxonomy, return custody receiver, approving officer, creator, and uploaded receipt attachments
         $query = Deployment::with([
             'asset.category',
             'asset.type',
@@ -30,7 +38,7 @@ class DeploymentController extends Controller
             'receipts',
         ]);
 
-        // Search
+        // Search across deployment destination, team, custodian, purpose, linked asset name/code, and return details
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
@@ -49,7 +57,7 @@ class DeploymentController extends Controller
             });
         }
 
-        // Filter by Status
+        // Filter by Status using Controller::filterValues(), restricted to valid deployment lifecycle states
         if ($statuses = $this->filterValues($request, 'status')) {
             $allowed = array_values(array_intersect($statuses, ['active', 'pending_return', 'returned']));
             if (!empty($allowed)) {
@@ -57,9 +65,10 @@ class DeploymentController extends Controller
             }
         }
 
+        // Order deployments chronologically by ID and paginate 10 rows per page while keeping query params
         $deployments = $query->orderBy('id', 'asc')->paginate(10)->withQueryString();
 
-        // Status counts for summary metric cards
+        // Status counts for summary metric cards across all deployment records
         $statusCounts = [
             'total'          => Deployment::count(),
             'active'         => Deployment::where('status', 'active')->count(),
@@ -75,15 +84,17 @@ class DeploymentController extends Controller
             ->orderBy('name')
             ->get();
 
-        // Active deployments for quick return modal
+        // Active deployments for quick return modal (any deployment not yet returned)
         $activeDeployments = Deployment::with(['asset.category', 'asset.type', 'approvedByUser'])
             ->where('status', '!=', 'returned')
             ->orderBy('id', 'asc')
             ->get();
 
+        // Load reference lists of facilities and users for dispatch/return modal dropdowns
         $locations = Location::orderBy('name')->get();
         $users = User::orderBy('name')->get();
 
+        // Render resources/views/asset-operations/deployment/index.blade.php with all datasets
         return view('asset-operations.deployment.index', compact(
             'deployments',
             'statusCounts',
@@ -96,25 +107,31 @@ class DeploymentController extends Controller
 
     /**
      * Display the complete Deployment & Return History event log.
+     * Handles GET /deployment/history (route 'deployment.history') and renders asset-operations.deployment.history.
      */
     public function history(Request $request)
     {
+        // Read search text, event type filter, and date range bounds from the request query
         $search    = trim((string) $request->get('search', ''));
         $eventType = $request->get('event_type', 'all'); // all, deployed, returned, overdue
         $dateFrom  = $request->get('date_from');
         $dateTo    = $request->get('date_to');
 
+        // Load all deployments and valid asset returns (excluding orphaned returns referencing deleted deployments)
         $deployments = Deployment::with(['asset.category', 'approvedByUser'])->get();
         $returns     = AssetReturn::with(['asset.category', 'deployment', 'receivedByUser'])
             ->where(fn ($q) => $q->whereNull('deployment_id')->orWhereHas('deployment'))
             ->get();
 
+        // Collect normalized timeline event arrays from both deployments and returns
         $events = collect();
 
         // 1. Build "Deployed" history entries
         foreach ($deployments as $dep) {
+            // Determine sorting timestamp from created_at or start of deployment_date
             $eventTimestamp = $dep->created_at ?? ($dep->deployment_date ? $dep->deployment_date->copy()->startOfDay() : now());
             $opDate         = $dep->deployment_date ?? $eventTimestamp;
+            // Resolve borrower display label across resident borrower_name, responsible_person, or assigned_team
             $borrower       = $dep->borrower_name ?: ($dep->responsible_person ?: ($dep->assigned_team ?: 'Field Team'));
 
             $events->push([
@@ -140,6 +157,7 @@ class DeploymentController extends Controller
 
         // 2. Build "Returned" history entries (every return creates its own newest-first log entry)
         foreach ($returns as $ret) {
+            // Link back to parent deployment if available to inherit destination and before-condition
             $dep            = $ret->deployment;
             $eventTimestamp = $ret->updated_at ?? $ret->created_at ?? ($ret->return_date ? $ret->return_date->copy()->endOfDay() : now());
             $opDate         = $ret->return_date ?? $eventTimestamp;
@@ -166,6 +184,7 @@ class DeploymentController extends Controller
             ]);
         }
 
+        // Compute unfiltered event summary counters for the history header cards
         $summary = [
             'total_events' => $events->count(),
             'deployments'  => $deployments->count(),
@@ -173,7 +192,7 @@ class DeploymentController extends Controller
             'overdue'      => $deployments->filter(fn ($d) => $d->isOverdue())->count(),
         ];
 
-        // Apply filters
+        // Apply filters by event category ('deployed', 'returned', or 'overdue')
         if ($eventType === 'deployed') {
             $events = $events->where('event_type', 'deployed');
         } elseif ($eventType === 'returned') {
@@ -182,6 +201,7 @@ class DeploymentController extends Controller
             $events = $events->where('is_overdue', true);
         }
 
+        // Filter events in memory when a search keyword is entered across asset, destination, personnel, or damage notes
         if ($search !== '') {
             $needle = mb_strtolower($search);
             $events = $events->filter(function ($e) use ($needle) {
@@ -199,11 +219,13 @@ class DeploymentController extends Controller
             });
         }
 
+        // Filter events on or after date_from (start of day)
         if (!empty($dateFrom)) {
             $from = \Carbon\Carbon::parse($dateFrom)->startOfDay();
             $events = $events->filter(fn ($e) => $e['operation_date'] && \Carbon\Carbon::parse($e['operation_date'])->gte($from));
         }
 
+        // Filter events on or before date_to (end of day)
         if (!empty($dateTo)) {
             $to = \Carbon\Carbon::parse($dateTo)->endOfDay();
             $events = $events->filter(fn ($e) => $e['operation_date'] && \Carbon\Carbon::parse($e['operation_date'])->lte($to));
@@ -212,6 +234,7 @@ class DeploymentController extends Controller
         // Sort newest activity at the very top (so newly deployed or newly returned items appear first)
         $sorted = $events->sortByDesc(fn ($e) => $e['logged_at']->getTimestamp())->values();
 
+        // Manually paginate the combined event log (15 rows per page) while retaining active filters
         $perPage     = 15;
         $currentPage = \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPage();
         $history     = new \Illuminate\Pagination\LengthAwarePaginator(
@@ -225,11 +248,13 @@ class DeploymentController extends Controller
             ]
         );
 
+        // Render resources/views/asset-operations/deployment/history.blade.php
         return view('asset-operations.deployment.history', compact('history', 'summary', 'eventType'));
     }
 
     /**
      * Authorize that the current user can manage deployments.
+     * Denies viewer and general staff users with HTTP 403.
      */
     protected function authorizeEditor(Request $request): void
     {
@@ -240,9 +265,11 @@ class DeploymentController extends Controller
 
     /**
      * Show the form for creating a new deployment (redirect to index for modal).
+     * Handles GET /deployment/create (route 'deployment.create').
      */
     public function create(Request $request)
     {
+        // Enforce editor permissions before redirecting to the modal-based deployment index
         $this->authorizeEditor($request);
 
         return redirect()->route('deployment.index');
@@ -250,9 +277,11 @@ class DeploymentController extends Controller
 
     /**
      * Display the specified deployment.
+     * Returns JSON for AJAX modal detail views or redirects to deployment.index filtered to the record.
      */
     public function show(Request $request, Deployment $deployment)
     {
+        // Eager-load asset taxonomy, return record receiver, approver, creator, and receipts
         $deployment->load([
             'asset.category',
             'asset.type',
@@ -262,10 +291,12 @@ class DeploymentController extends Controller
             'receipts',
         ]);
 
+        // Return JSON payload for AJAX/modal requests
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json($deployment);
         }
 
+        // Redirect browser requests to deployment.index pre-searched by asset code or destination
         return redirect()->route('deployment.index', [
             'search' => $deployment->asset->code ?? $deployment->destination,
         ]);
@@ -276,6 +307,7 @@ class DeploymentController extends Controller
      */
     public function edit(Request $request, Deployment $deployment)
     {
+        // Enforce editor permissions before redirecting to the index page
         $this->authorizeEditor($request);
 
         return redirect()->route('deployment.index');
@@ -283,21 +315,26 @@ class DeploymentController extends Controller
 
     /**
      * Store a newly created deployment.
+     * Handles POST /deployment (route 'deployment.store'): validates asset availability, creates Deployment,
+     * attaches receipts, transitions Asset status to 'deployed', and logs to AuditTrailService.
      */
     public function store(Request $request)
     {
+        // Verify editor role and policy authorization via DeploymentPolicy::create()
         $this->authorizeEditor($request);
         Gate::authorize('create', Deployment::class);
 
-        // Normalize text inputs
+        // Normalize text inputs by stripping HTML tags and trimming whitespace
         $input = $request->all();
         foreach (['destination', 'assigned_team', 'responsible_person', 'purpose', 'borrower_name', 'borrower_contact', 'borrower_address', 'borrower_id_type', 'borrower_id_number'] as $f) {
             if (isset($input[$f])) {
                 $input[$f] = strip_tags(trim($input[$f]));
             }
         }
+        // Merge sanitized text values back into Request
         $request->merge($input);
 
+        // Build validation rules ensuring the selected asset is currently available and not in fair/poor condition, merged with ReceiptService rules
         $rules = array_merge([
             'asset_id'             => [
                 'required',
@@ -321,22 +358,27 @@ class DeploymentController extends Controller
             'purpose'              => ['nullable', 'string'],
         ], \App\Services\ReceiptService::rules());
 
+        // Merge custom deployment validation error messages with ReceiptService messages
         $messages = array_merge([
             'asset_id.exists' => 'The selected asset is either not found or already deployed/unavailable.',
             'expected_return_date.after_or_equal' => 'The expected return date must be on or after the deployment date.',
         ], \App\Services\ReceiptService::messages());
 
+        // Validate input and drop non-column receipt keys before creating Deployment
         $validated = $request->validate($rules, $messages);
         unset($validated['receipts'], $validated['receipt_reference_number']);
 
+        // Initialize new deployments as 'active' and default borrower_type to 'personnel'
         $validated['status'] = 'active';
         $validated['borrower_type'] = $validated['borrower_type'] ?? 'personnel';
 
+        // For resident borrowers, mirror borrower_name into responsible_person and tag team as 'Resident Borrower'
         if ($validated['borrower_type'] === 'resident' && !empty($validated['borrower_name'])) {
             $validated['responsible_person'] = $validated['borrower_name'];
             $validated['assigned_team'] = 'Resident Borrower';
         }
 
+        // Default approving officer to current user and responsible_person to assigned_team or current user
         if (empty($validated['approved_by'])) {
             $validated['approved_by'] = auth()->id();
         }
@@ -344,15 +386,19 @@ class DeploymentController extends Controller
             $validated['responsible_person'] = !empty($validated['assigned_team']) ? $validated['assigned_team'] : (auth()->user()?->name ?? 'Field Response Team');
         }
 
+        // Execute deployment creation, receipt upload, asset status transition, and audit logging atomically
         DB::transaction(function () use ($validated, $request) {
+            // Look up the deployed Asset to capture its baseline condition_before if omitted
             $asset = Asset::find($validated['asset_id']);
             if (empty($validated['condition_before']) && $asset) {
                 $validated['condition_before'] = $asset->condition;
             }
 
+            // Create the Deployment record and attach any uploaded proof-of-dispatch receipts
             $deployment = Deployment::create($validated);
             \App\Services\ReceiptService::attachFromRequest($deployment, $request);
 
+            // Transition the Asset lifecycle state to 'deployed' using AssetLifecycleService (with direct update fallback)
             if ($asset) {
                 if (AssetLifecycleService::canTransition($asset, AssetLifecycleService::STATUS_DEPLOYED)) {
                     AssetLifecycleService::transition(
@@ -365,6 +411,7 @@ class DeploymentController extends Controller
                 }
             }
 
+            // Write an audit log entry recording the dispatch and custodian assignment
             AuditTrailService::log(
                 'created',
                 $deployment,
@@ -374,19 +421,23 @@ class DeploymentController extends Controller
             );
         });
 
+        // Redirect back to deployment.index with a success flash banner
         return redirect()->route('deployment.index')
             ->with('success', 'Asset deployment successfully created!');
     }
 
     /**
      * Record a return for an existing deployment.
+     * Handles POST /deployment/{deployment}/return (route 'deployment.return').
+     * Creates/updates AssetReturn custody record, marks deployment returned, updates asset condition/status/location, and logs audit events.
      */
     public function returnAsset(Request $request, Deployment $deployment)
     {
+        // Verify editor role and policy authorization via DeploymentPolicy::return()
         $this->authorizeEditor($request);
         Gate::authorize('return', $deployment);
 
-        // Normalize text inputs
+        // Normalize text inputs (strip HTML tags and trim whitespace)
         $input = $request->all();
         if (isset($input['returned_by'])) {
             $input['returned_by'] = strip_tags(trim($input['returned_by']));
@@ -402,8 +453,10 @@ class DeploymentController extends Controller
         }
         $request->merge($input);
 
+        // Extract deployment date string to enforce that return_date is on or after deployment_date
         $depDate = $deployment->deployment_date ? \Carbon\Carbon::parse($deployment->deployment_date)->toDateString() : null;
 
+        // Combine return verification rules with ReceiptService attachment rules
         $rules = array_merge([
             'return_date'         => array_merge(['required', 'date'], $depDate ? ['after_or_equal:' . $depDate] : []),
             'returned_by'         => ['nullable', 'string', 'max:255'],
@@ -415,13 +468,16 @@ class DeploymentController extends Controller
             'status'              => ['required', 'in:received,damage_noted,incomplete_accessories'],
         ], \App\Services\ReceiptService::rules());
 
+        // Provide clear feedback if return_date precedes the original deployment_date
         $messages = array_merge([
             'return_date.after_or_equal' => "The return date cannot precede the deployment date ({$depDate}).",
         ], \App\Services\ReceiptService::messages());
 
+        // Validate input and remove non-column receipt parameters
         $validated = $request->validate($rules, $messages);
         unset($validated['receipts'], $validated['receipt_reference_number']);
 
+        // Default receiver to authenticated user and returned_by to the deployment custodian/team
         if (empty($validated['received_by'])) {
             $validated['received_by'] = auth()->id();
         }
@@ -429,6 +485,7 @@ class DeploymentController extends Controller
             $validated['returned_by'] = $deployment->responsible_person ?? ($deployment->assigned_team ?? auth()->user()?->name);
         }
 
+        // Persist return record, deployment transition, asset condition/location sync, and audit logs atomically
         DB::transaction(function () use ($validated, $deployment, $request) {
             // Create or update return record linked to deployment
             $returnRecord = $deployment->returnRecord()->updateOrCreate(
@@ -446,14 +503,16 @@ class DeploymentController extends Controller
                 ]
             );
 
+            // Attach any supporting return inspection receipts/photos onto the deployment
             \App\Services\ReceiptService::attachFromRequest($deployment, $request);
 
             // Transition deployment status to returned
             $deployment->update(['status' => 'returned']);
 
-            // Update asset status and condition
+            // Update asset status and condition based on verified post-operation condition
             $asset = $deployment->asset;
             if ($asset) {
+                // Map returned condition to operational status: fair -> under_maintenance, poor -> out_of_service, else available
                 $newAssetStatus = match ($validated['condition']) {
                     'fair'  => 'under_maintenance',
                     'poor'  => 'out_of_service',
@@ -462,7 +521,7 @@ class DeploymentController extends Controller
                 $asset->status = $newAssetStatus;
                 $asset->condition = $validated['condition'];
 
-                // Sync location if matched
+                // Sync location if matched by exact facility name
                 if (!empty($validated['actual_location'])) {
                     $matchedLocation = Location::where('name', $validated['actual_location'])->first();
                     if ($matchedLocation) {
@@ -470,8 +529,10 @@ class DeploymentController extends Controller
                     }
                 }
 
+                // Persist updated asset status, condition, and optional location_id
                 $asset->save();
 
+                // Log the asset status/condition transition to the audit trail
                 AuditTrailService::log(
                     'status_changed',
                     $asset,
@@ -481,6 +542,7 @@ class DeploymentController extends Controller
                 );
             }
 
+            // Log custody verification on the AssetReturn record
             AuditTrailService::log(
                 'created',
                 $returnRecord,
@@ -490,18 +552,22 @@ class DeploymentController extends Controller
             );
         });
 
+        // Redirect back to deployment.index confirming both return logging and inventory update
         return redirect()->route('deployment.index')
             ->with('success', 'Asset return successfully recorded and inventory status updated!');
     }
 
     /**
      * Update the specified deployment.
+     * Handles PUT/PATCH /deployment/{deployment} (route 'deployment.update').
      */
     public function update(Request $request, Deployment $deployment)
     {
+        // Verify editor role and policy authorization via DeploymentPolicy::update()
         $this->authorizeEditor($request);
         Gate::authorize('update', $deployment);
 
+        // Validate editable deployment metadata alongside ReceiptService attachment rules
         $validated = $request->validate(array_merge([
             'destination'          => ['required', 'string', 'max:255'],
             'assigned_team'        => ['nullable', 'string', 'max:255'],
@@ -518,6 +584,7 @@ class DeploymentController extends Controller
         // It cannot be changed via edit, preserving returned status and asset consistency.
         unset($validated['status'], $validated['receipts'], $validated['receipt_reference_number']);
 
+        // Persist updated deployment fields, attach any new receipts, and record an audit log atomically
         DB::transaction(function () use ($validated, $deployment, $request) {
             $deployment->update($validated);
             \App\Services\ReceiptService::attachFromRequest($deployment, $request);
@@ -525,18 +592,22 @@ class DeploymentController extends Controller
             AuditTrailService::log('updated', $deployment, "Deployment #{$deployment->id} details updated.");
         });
 
+        // Redirect back to deployment.index with confirmation message
         return redirect()->route('deployment.index')
             ->with('success', 'Deployment details successfully updated!');
     }
 
     /**
      * Remove the specified deployment.
+     * Handles DELETE /deployment/{deployment} (route 'deployment.destroy') and releases unreturned assets back to 'available'.
      */
     public function destroy(Deployment $deployment)
     {
+        // Verify editor role and policy authorization via DeploymentPolicy::delete()
         $this->authorizeEditor(request());
         Gate::authorize('delete', $deployment);
 
+        // Atomically release the asset (if still deployed), log deletion, and remove the deployment record
         DB::transaction(function () use ($deployment) {
             $asset = $deployment->asset;
 
@@ -545,10 +616,12 @@ class DeploymentController extends Controller
                 $asset->update(['status' => 'available']);
             }
 
+            // Record deletion in AuditTrailService before removing the deployment
             AuditTrailService::log('deleted', $deployment, "Deployment record #{$deployment->id} removed.");
             $deployment->delete();
         });
 
+        // Redirect back to deployment.index with deletion confirmation
         return redirect()->route('deployment.index')
             ->with('success', 'Deployment record successfully deleted!');
     }

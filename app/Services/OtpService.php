@@ -1,12 +1,22 @@
 <?php
 
+// Declare the service namespace for SMS one-time password (OTP) lifecycle management.
 namespace App\Services;
 
+// Import User and UserOtp Eloquent models used to issue, hash, track, and verify phone OTPs.
 use App\Models\User;
 use App\Models\UserOtp;
+// Import DB facade to wrap OTP invalidation/creation and verification updates in atomic transactions.
 use Illuminate\Support\Facades\DB;
+// Import Hash facade so OTP codes are stored hashed rather than plaintext.
 use Illuminate\Support\Facades\Hash;
 
+/**
+ * Handles generation, cooldown throttling, SMS dispatch, and verification of 6-digit phone OTPs.
+ *
+ * Injected into AuthenticatedSessionController, PhoneOtpController, and UserController to enforce
+ * phone verification on login, user creation, and profile phone updates via SmsService.
+ */
 class OtpService
 {
     /**
@@ -29,6 +39,9 @@ class OtpService
      */
     public const DEFAULT_DEMO_OTP = '123456';
 
+    /**
+     * Inject SmsService for dispatching generated OTP messages to the configured SMS gateway.
+     */
     public function __construct(
         protected SmsService $smsService
     ) {}
@@ -38,10 +51,12 @@ class OtpService
      */
     public function getDemoOtp(): ?string
     {
+        // Never allow static demo OTP bypasses in production environments.
         if (app()->environment('production')) {
             return null;
         }
 
+        // Read configured demo OTP (defaulting to '123456') and accept only valid 6-digit strings.
         $demoCode = (string) config('services.sms.demo_otp', self::DEFAULT_DEMO_OTP);
 
         return preg_match('/^\d{6}$/', $demoCode) ? $demoCode : null;
@@ -49,32 +64,42 @@ class OtpService
 
     /**
      * Calculate how many seconds remain in the resend cooldown window for the user.
+     *
+     * Used by PhoneOtpController to render the resend countdown timer and block premature resends.
      */
     public function getCooldownRemainingSeconds(User $user): int
     {
+        // Fetch the user's most recent unverified OTP record.
         $latestOtp = $user->otps()
             ->whereNull('verified_at')
             ->latest('created_at')
             ->first();
 
+        // No prior unverified OTP means the user can request a code immediately.
         if (! $latestOtp || ! $latestOtp->created_at) {
             return 0;
         }
 
+        // Calculate elapsed seconds since the last OTP was issued.
         $elapsed = (int) $latestOtp->created_at->diffInSeconds(now(), false);
 
+        // Guard against clock skew resulting in negative elapsed intervals.
         if ($elapsed < 0) {
             return 0;
         }
 
+        // Return remaining cooldown seconds, clamped at zero once the 60s window expires.
         return max(0, self::RESEND_COOLDOWN_SECONDS - $elapsed);
     }
 
     /**
      * Determine whether the user currently has an active, unverified, non-expired OTP.
+     *
+     * Checked by PhoneOtpController before deciding whether to auto-send a fresh OTP on page load.
      */
     public function hasActiveOtp(User $user): bool
     {
+        // True when at least one unverified, unexpired OTP remains below the max failed-attempts cap.
         return $user->otps()
             ->whereNull('verified_at')
             ->where('expires_at', '>', now())
@@ -90,6 +115,7 @@ class OtpService
      */
     public function generateAndSend(User $user, bool $enforceCooldown = true): array
     {
+        // Return early without creating/sending a new OTP if the resend cooldown is still active.
         if ($enforceCooldown) {
             $cooldown = $this->getCooldownRemainingSeconds($user);
             if ($cooldown > 0) {
@@ -103,16 +129,19 @@ class OtpService
             }
         }
 
+        // Use demo OTP in non-production if configured; otherwise generate a CSPRNG 6-digit code.
         $demoOtp   = $this->getDemoOtp();
         $plainOtp  = $demoOtp ?? (string) random_int(100000, 999999);
         $expiresAt = now()->addMinutes(self::EXPIRY_MINUTES);
 
+        // Replace any previous unverified OTPs atomically with the new hashed OTP row.
         DB::transaction(function () use ($user, $plainOtp, $expiresAt) {
             // Invalidate all previous unverified OTPs for this user so they cannot be reused
             $user->otps()
                 ->whereNull('verified_at')
                 ->delete();
 
+            // Persist hashed OTP code with expiration timestamp and zero attempts counter.
             UserOtp::create([
                 'user_id'    => $user->id,
                 'otp_hash'   => Hash::make($plainOtp),
@@ -121,6 +150,7 @@ class OtpService
             ]);
         });
 
+        // Dispatch the SMS notification when the user has a destination phone number on file.
         $sent = false;
         if (! empty($user->phone_number)) {
             $appName = config('app.name', 'BDES');
@@ -128,6 +158,7 @@ class OtpService
             $sent    = $this->smsService->send($user->phone_number, $message);
         }
 
+        // Return delivery status, full cooldown window, and expiration timestamp to the controller.
         return [
             'sent'       => $sent,
             'cooldown'   => self::RESEND_COOLDOWN_SECONDS,
@@ -138,15 +169,20 @@ class OtpService
     /**
      * Verify a 6-digit OTP submitted by the user.
      *
+     * Called by PhoneOtpController to validate input, enforce expiry/attempt limits, and mark
+     * `phone_verified_at` on the User model upon success.
+     *
      * @return array{success: bool, status: string, message: string}
      */
     public function verify(User $user, string $code): array
     {
+        // Retrieve the latest unverified OTP issued for this user.
         $latestOtp = $user->otps()
             ->whereNull('verified_at')
             ->latest('created_at')
             ->first();
 
+        // Fail if no pending OTP exists in the database.
         if (! $latestOtp) {
             return [
                 'success' => false,
@@ -155,6 +191,7 @@ class OtpService
             ];
         }
 
+        // Fail if the OTP has passed its EXPIRY_MINUTES timestamp.
         if ($latestOtp->isExpired()) {
             return [
                 'success' => false,
@@ -163,6 +200,7 @@ class OtpService
             ];
         }
 
+        // Fail if this OTP has already exhausted MAX_ATTEMPTS wrong guesses.
         if ($latestOtp->attempts >= self::MAX_ATTEMPTS) {
             return [
                 'success' => false,
@@ -171,9 +209,11 @@ class OtpService
             ];
         }
 
+        // Check submitted code against bcrypt hash (or constant-time demo OTP match in non-production).
         $demoOtp = $this->getDemoOtp();
         $isValid = Hash::check($code, $latestOtp->otp_hash) || ($demoOtp !== null && hash_equals($demoOtp, $code));
 
+        // On mismatch, increment attempt counter and report remaining tries or lock status.
         if (! $isValid) {
             $latestOtp->increment('attempts');
             $remaining = max(0, self::MAX_ATTEMPTS - $latestOtp->attempts);
@@ -193,9 +233,11 @@ class OtpService
             ];
         }
 
+        // On valid OTP, mark both the OTP row and user's phone_verified_at inside an atomic transaction.
         DB::transaction(function () use ($user, $latestOtp) {
             $now = now();
 
+            // Record verification timestamp on the matched OTP row.
             $latestOtp->update([
                 'verified_at' => $now,
             ]);
@@ -206,11 +248,13 @@ class OtpService
                 ->whereNull('verified_at')
                 ->delete();
 
+            // Stamp phone_verified_at directly via forceFill (bypassing mass-assignment guard if needed).
             $user->forceFill([
                 'phone_verified_at' => $now,
             ])->save();
         });
 
+        // Return success result to PhoneOtpController so it can redirect the authenticated user.
         return [
             'success' => true,
             'status'  => 'verified',
@@ -218,4 +262,3 @@ class OtpService
         ];
     }
 }
-

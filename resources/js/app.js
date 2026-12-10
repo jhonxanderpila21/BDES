@@ -1,24 +1,39 @@
+// Main JavaScript entry point bundled by Vite (vite.config.js) and loaded in resources/views/layouts/admin.blade.php and guest layouts.
+// Initializes Alpine.js, shared modal open/close/reset utilities, dropdown managers, password visibility toggles, and required asterisk styling.
+
+// Import Alpine.js core library for reactive declarative UI behavior across Blade templates and modals.
 import Alpine from 'alpinejs';
 
+// Expose Alpine globally so Blade scripts and resetModalForm() can inspect reactive x-data state via window.Alpine.$data().
 window.Alpine = Alpine;
 
 // Shared modal state, keyed by the modal's `name`/`id` prop.
 window.ModalStore = window.ModalStore || {};
 
+/**
+ * Toggles CSS display visibility for every DOM element matching `[data-modal-name="<name>"]`.
+ */
 function setModalVisibility(name, visible) {
+	// Iterate over all declarative named modal containers on the current page.
 	document.querySelectorAll('[data-modal-name]').forEach((modal) => {
 		if (modal.dataset.modalName === name) {
+			// Show or hide the matching modal wrapper.
 			modal.style.display = visible ? 'block' : 'none';
 		}
 	});
 }
 
+/**
+ * Opens a named modal globally, updates ModalStore, and dispatches `modal:opened` for downstream listeners.
+ */
 window.openModal = function(name) {
 	window.ModalStore[name] = true;
 	setModalVisibility(name, true);
+	// Notify listeners (such as password eye toggles & asterisk colorizer below) that new modal fields may now be visible.
 	window.dispatchEvent(new CustomEvent('modal:opened', { detail: name }));
 }
 
+// Modal IDs that retain Blade `old()` select options when validation errors occur (`window.BDES_HAS_OLD_INPUT`).
 const ADD_OLD_SELECT_MODALS = new Set([
 	'add-asset-modal',
 	'add-category-modal',
@@ -31,6 +46,7 @@ const ADD_OLD_SELECT_MODALS = new Set([
 	'add-location-modal',
 ]);
 
+// Date input `name` attributes that should reset to today's local YYYY-MM-DD date when a modal form is cleared.
 const TODAY_DATE_FIELDS = new Set([
 	'purchase_date',
 	'deployment_date',
@@ -42,6 +58,7 @@ const TODAY_DATE_FIELDS = new Set([
 	'reported_date',
 ]);
 
+// Tailwind validation-error border/ring/background classes stripped when resetting modal inputs.
 const ERROR_INPUT_CLASSES = [
 	'border-red-300',
 	'border-red-500',
@@ -55,6 +72,9 @@ const ERROR_INPUT_CLASSES = [
 	'bg-rose-50',
 ];
 
+/**
+ * Returns today's local calendar date formatted as `YYYY-MM-DD` for HTML `<input type="date">` defaults.
+ */
 function getLocalDateYMD() {
 	const now = new Date();
 	const yyyy = now.getFullYear();
@@ -63,51 +83,74 @@ function getLocalDateYMD() {
 	return `${yyyy}-${mm}-${dd}`;
 }
 
+/**
+ * Clears HTML5 custom validity and Tailwind error highlight classes from an input/select/textarea element.
+ */
 function clearFieldErrorStyles(el) {
 	if (!el) return;
+	// Clear any constraint validation message set via setCustomValidity().
 	if (typeof el.setCustomValidity === 'function') {
 		el.setCustomValidity('');
 	}
+	// Remove red/rose border, ring, and background error utilities.
 	el.classList.remove(...ERROR_INPUT_CLASSES);
+	// Restore neutral gray border on standard inputs/selects/textareas if no border override is present.
 	if (!el.classList.contains('border-gray-300') && !el.classList.contains('border-transparent') && el.type !== 'file' && el.type !== 'checkbox' && el.type !== 'radio') {
 		el.classList.add('border-gray-300');
 	}
 }
 
+/**
+ * Determines the fallback clean default value for an input when no captured initial value exists.
+ */
 function getFallbackInputDefault(input, modalId) {
+	// Respect explicit `data-default-value` attributes defined in Blade templates.
 	if (input.hasAttribute('data-default-value')) {
 		return input.getAttribute('data-default-value');
 	}
+	// Default Philippine country code prefix in the Add User modal phone field.
 	if (input.id === 'add-user-phone' || (input.name === 'phone_number' && modalId === 'add-user-modal')) {
 		return '+63';
 	}
+	// Default accessory stock count to '0' in the Add Accessory modal.
 	if (input.name === 'quantity' && modalId === 'add-accessory-modal') {
 		return '0';
 	}
+	// Default accessory unit cost to '0.00' in the Add Accessory modal.
 	if (input.name === 'unit_cost' && modalId === 'add-accessory-modal') {
 		return '0.00';
 	}
+	// Default general quantities and maintenance part quantities to '1'.
 	if (input.name === 'quantity' || (input.id && input.id.endsWith('_part_qty'))) {
 		return '1';
 	}
+	// Default maintenance part unit label to 'pcs'.
 	if (input.id && input.id.endsWith('_part_unit')) {
 		return 'pcs';
 	}
+	// Default operational requirement levels to '0'.
 	if (input.name === 'current_level' || input.name === 'minimum_level') {
 		return '0';
 	}
+	// Default preventive maintenance interval to 30 days.
 	if (input.name === 'interval_days') {
 		return '30';
 	}
+	// Default recognized operational date fields to today's local date.
 	if (input.type === 'date' && TODAY_DATE_FIELDS.has(input.name)) {
 		return getLocalDateYMD();
 	}
 	return '';
 }
 
+/**
+ * Snapshots clean initial field values on page load so resetting a modal restores clean defaults rather than stale edits.
+ */
 function captureCleanModalDefaults() {
+	// Skip capturing when Laravel flashed validation errors / old() input (set in layouts/admin.blade.php).
 	if (window.BDES_HAS_OLD_INPUT) return;
 
+	// Detect URL query parameters used when redirecting back to reopen the Add Asset modal with preselected taxonomy/location.
 	let hasAddAssetQueryPrefill = false;
 	try {
 		const params = new URLSearchParams(window.location.search);
@@ -117,13 +160,17 @@ function captureCleanModalDefaults() {
 			params.has('selected_location_id');
 	} catch (e) {}
 
+	// Iterate over all standard and Alpine modal containers.
 	document.querySelectorAll('[data-modal-name], [data-alpine-modal]').forEach((modal) => {
 		const modalId = modal.id || modal.dataset.modalName || '';
+		// Do not snapshot prefilled Add Asset query values as the modal's permanent clean defaults.
 		if (modalId === 'add-asset-modal' && hasAddAssetQueryPrefill) {
 			return;
 		}
 
+		// Record initial selectedIndex, checked state, or value directly on each field DOM node.
 		modal.querySelectorAll('input, textarea, select').forEach((el) => {
+			// Skip internal search filter inputs rendered by searchable-select-scripts.blade.php.
 			if (el.closest('.bdes-searchable-select') && el.tagName === 'INPUT') return;
 			if (el.tagName === 'SELECT') {
 				el._bdesInitialIndex = el.selectedIndex;
@@ -140,10 +187,14 @@ function captureCleanModalDefaults() {
 	});
 }
 
+/**
+ * Dismisses active validation error toast notifications rendered in partials/flash-messages.blade.php (`#bdes-toast-container`).
+ */
 function dismissValidationToasts() {
 	document.querySelectorAll('#bdes-toast-container .bdes-toast[role="alert"]').forEach((toast) => {
 		const closeBtn = toast.querySelector('.bdes-toast-close');
 		if (closeBtn) {
+			// Trigger toast close animation/handler when close button exists.
 			closeBtn.click();
 		} else {
 			toast.remove();
@@ -151,9 +202,13 @@ function dismissValidationToasts() {
 	});
 }
 
+/**
+ * Resets all form inputs, Alpine reactive properties, searchable selects, validation messages, and module-specific UI inside a modal or form.
+ */
 window.resetModalForm = function(target) {
 	if (!target) return;
 
+	// Resolve `target` (string modal name/id, child trigger element, or modal container element) to its modal/form container.
 	let modal = target;
 	if (typeof target === 'string') {
 		modal = document.getElementById(target) || document.querySelector(`[data-modal-name="${target}"]`);
@@ -163,23 +218,27 @@ window.resetModalForm = function(target) {
 	if (!modal) return;
 
 	const modalId = modal.id || modal.dataset?.modalName || '';
+	// Detect standalone edit pages (e.g. non-modal `<form>` with PUT/PATCH) so reset restores server-rendered `defaultValue`s.
 	const isStandalonePageForm = modal.tagName === 'FORM' && !modal.closest('[data-modal-name], [data-alpine-modal], .fixed.inset-0');
 
-	// Close any open searchable dropdown panels inside this container
+	// Close any open searchable dropdown panels inside this container (provided by partials/searchable-select-scripts.blade.php)
 	modal.querySelectorAll('.bdes-searchable-select').forEach((wrapper) => {
 		if (typeof wrapper._closePanel === 'function') {
 			wrapper._closePanel();
 		}
 	});
 
+	// Gather all `<form>` elements inside the modal, or fall back to the modal container itself.
 	const forms = modal.tagName === 'FORM' ? [modal] : Array.from(modal.querySelectorAll('form'));
 	const scopes = forms.length > 0 ? forms : [modal];
 
 	scopes.forEach((scope) => {
+		// Never reset GET filter/search forms when closing or interacting with containers.
 		if (scope.tagName === 'FORM' && (scope.getAttribute('method') || '').toUpperCase() === 'GET') {
 			return;
 		}
 
+		// Identify PUT/PATCH standalone edit forms so existing record values can be restored via defaultValue.
 		const methodInput = scope.querySelector ? scope.querySelector('input[name="_method"]') : null;
 		const isStandaloneEditForm = isStandalonePageForm && methodInput && ['PUT', 'PATCH'].includes((methodInput.value || '').toUpperCase());
 
@@ -193,12 +252,12 @@ window.resetModalForm = function(target) {
 				try {
 					const data = window.Alpine.$data(el);
 					if (!data) return;
-					if ('files' in data) data.files = [];
-					if ('tooBig' in data) data.tooBig = [];
-					if ('tooMany' in data) data.tooMany = false;
-					if ('cost' in data) data.cost = '';
-					if ('qty' in data) data.qty = 1;
-					if ('borrowerType' in data) data.borrowerType = 'personnel';
+					if ('files' in data) data.files = [];               // Receipt/document upload component file list
+					if ('tooBig' in data) data.tooBig = [];             // Oversized file error list
+					if ('tooMany' in data) data.tooMany = false;        // Max-file-count error flag
+					if ('cost' in data) data.cost = '';                 // Cost input bound to receipt requirement UI
+					if ('qty' in data) data.qty = 1;                    // Quantity input bound to Alpine state
+					if ('borrowerType' in data) data.borrowerType = 'personnel'; // Deployment borrower toggle
 				} catch (e) {}
 			});
 		}
@@ -208,11 +267,13 @@ window.resetModalForm = function(target) {
 			'input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"])'
 		);
 		inputs.forEach((input) => {
+			// Clear the search query inside custom searchable-select wrappers.
 			if (input.closest('.bdes-searchable-select')) {
 				input.value = '';
 				return;
 			}
 
+			// Restore standalone edit default, snapshotted clean modal default, or field-type fallback.
 			if (isStandaloneEditForm && !window.BDES_HAS_OLD_INPUT) {
 				input.value = input.defaultValue;
 			} else if (typeof input._bdesInitialValue === 'string') {
@@ -233,6 +294,7 @@ window.resetModalForm = function(target) {
 				}
 			}
 
+			// Strip validation error styling from this input.
 			clearFieldErrorStyles(input);
 		});
 
@@ -272,6 +334,7 @@ window.resetModalForm = function(target) {
 
 		// 5. Select dropdowns
 		scope.querySelectorAll('select').forEach((select) => {
+			// Unhide any options filtered out by cascading category/type JS handlers.
 			Array.from(select.options).forEach((opt) => {
 				opt.hidden = false;
 				opt.style.display = '';
@@ -295,6 +358,7 @@ window.resetModalForm = function(target) {
 
 			select.selectedIndex = defaultIndex;
 
+			// Sync custom searchable-select UI (partials/searchable-select-scripts.blade.php) with the reset native <select>.
 			if (typeof window.refreshSearchableSelect === 'function') {
 				window.refreshSearchableSelect(select);
 			}
@@ -323,10 +387,12 @@ window.resetModalForm = function(target) {
 		// 7. File inputs and receipt uploads
 		scope.querySelectorAll('input[type="file"]').forEach((fileInput) => {
 			fileInput.value = '';
+			// Notify Alpine file-upload listeners that selected files were cleared.
 			fileInput.dispatchEvent(new Event('change', { bubbles: true }));
 			clearFieldErrorStyles(fileInput);
 		});
 
+		// Clear optional proof-of-cost receipt reference number inputs.
 		scope.querySelectorAll('input[name="receipt_reference_number"]').forEach((ref) => {
 			ref.value = '';
 			clearFieldErrorStyles(ref);
@@ -339,6 +405,7 @@ window.resetModalForm = function(target) {
 			'span.text-rose-600:not(.required-asterisk), span.text-rose-500:not(.required-asterisk), ' +
 			'ul.text-red-600, .invalid-feedback, [data-error-message]'
 		).forEach((el) => {
+			// Preserve required field asterisks inside labels so `*` stays visible.
 			if (
 				el.classList.contains('required-asterisk') ||
 				el.textContent.trim() === '*' ||
@@ -346,6 +413,7 @@ window.resetModalForm = function(target) {
 			) {
 				return;
 			}
+			// Clear text of dynamically populated plain-text error nodes, then hide the element.
 			if (el.children.length === 0 && !el.id) {
 				el.textContent = '';
 			}
@@ -353,6 +421,7 @@ window.resetModalForm = function(target) {
 		});
 
 		// 9. Module-specific dynamic UI states inside forms
+		// Reset live validation warnings and auto-filled username hint in the Add User modal (UserController).
 		const nameError = scope.querySelector('#add-user-name-error');
 		if (nameError) { nameError.textContent = ''; nameError.classList.add('hidden'); }
 		const phoneError = scope.querySelector('#add-user-phone-error');
@@ -367,14 +436,17 @@ window.resetModalForm = function(target) {
 			addUserSubmitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
 		}
 
+		// Re-enable Return modal submit button when resetting generic return form.
 		const returnSubmitBtn = scope.querySelector('#submit_return_btn');
 		if (returnSubmitBtn && scope.querySelector('#generic_deployment_select')) {
 			returnSubmitBtn.disabled = false;
 		}
 
+		// Hide inspection prefill notice inside Create Maintenance modal.
 		const maintAlert = scope.querySelector('#create_maint_inspection_alert');
 		if (maintAlert) maintAlert.classList.add('hidden');
 
+		// Hide and clear custom part name inputs across create/edit/complete maintenance modals.
 		['create_part_custom_name', 'edit_part_custom_name', 'complete_part_custom_name'].forEach((customId) => {
 			const customEl = scope.querySelector(`#${customId}`);
 			if (customEl) {
@@ -383,15 +455,17 @@ window.resetModalForm = function(target) {
 			}
 		});
 
+		// Hide batch asset relocation action button in Locations view.
 		const batchRelocateBtn = scope.querySelector('#batch_relocate_btn');
 		if (batchRelocateBtn) batchRelocateBtn.classList.add('hidden');
 
+		// Hide non-permanent inline alert banners inside the modal.
 		scope.querySelectorAll('.alert, [role="alert"]:not([data-permanent="true"])').forEach((a) => {
 			a.classList.add('hidden');
 		});
 	});
 
-	// 10. Maintenance dynamic partsState reset for whichever prefix belongs to this modal
+	// 10. Maintenance dynamic partsState reset for whichever prefix belongs to this modal (defined in maintenance/index.blade.php)
 	if (window.partsState) {
 		['create', 'edit', 'complete'].forEach((prefix) => {
 			if (modal.querySelector(`#${prefix}_parts_tbody`)) {
@@ -414,6 +488,9 @@ window.resetModalForm = function(target) {
 	dismissValidationToasts();
 }
 
+/**
+ * Closes a named modal, resets its form state unless `options.skipReset` is true, cleans prefill query params, and fires `modal:closed`.
+ */
 window.closeModal = function(name, options = {}) {
 	window.ModalStore[name] = false;
 
@@ -429,6 +506,7 @@ window.closeModal = function(name, options = {}) {
 
 	setModalVisibility(name, false);
 
+	// Strip one-time Add Asset prefill query parameters from the URL bar without reloading the page.
 	try {
 		const url = new URL(window.location.href);
 		let changed = false;
@@ -443,14 +521,17 @@ window.closeModal = function(name, options = {}) {
 		}
 	} catch (e) {}
 
+	// Notify listeners that the modal has finished closing.
 	window.dispatchEvent(new CustomEvent('modal:closed', { detail: name }));
 }
 
 // Fallback: clicking Cancel or Close (X) button inside any modal closes & resets its form
 document.addEventListener('click', (e) => {
 	const cancelBtn = e.target.closest('button, a');
+	// Ignore toast close buttons so dismissing notifications does not reset underlying forms.
 	if (!cancelBtn || cancelBtn.classList.contains('bdes-toast-close')) return;
 
+	// Match common cancel/close button text, title, aria-label, or explicit `data-action="cancel"`.
 	const text = (cancelBtn.textContent || '').trim().toLowerCase();
 	const title = (cancelBtn.getAttribute('title') || '').trim().toLowerCase();
 	const ariaLabel = (cancelBtn.getAttribute('aria-label') || '').trim().toLowerCase();
@@ -462,6 +543,7 @@ document.addEventListener('click', (e) => {
 
 	if (!isCancelOrClose) return;
 
+	// Close & reset standard named modals.
 	const namedModal = cancelBtn.closest('[data-modal-name]');
 	if (namedModal && namedModal.dataset.modalName) {
 		if (namedModal.style.display !== 'none') {
@@ -470,12 +552,16 @@ document.addEventListener('click', (e) => {
 		return;
 	}
 
+	// Reset Alpine-driven or custom fixed overlay modals that manage visibility via x-show.
 	const alpineOrCustomModal = cancelBtn.closest('[data-alpine-modal], .fixed.inset-0');
 	if (alpineOrCustomModal) {
 		window.resetModalForm(alpineOrCustomModal);
 	}
 });
 
+/**
+ * Toggles visibility of `[data-dropdown-menu]` inside the clicked trigger's `[data-dropdown]` wrapper.
+ */
 window.toggleDropdown = function(triggerEl) {
 	const container = triggerEl.closest('[data-dropdown]');
 	if (!container) return;
@@ -484,6 +570,9 @@ window.toggleDropdown = function(triggerEl) {
 	menu.classList.toggle('hidden');
 }
 
+/**
+ * Hides all open `[data-dropdown-menu]` popovers across the page.
+ */
 window.closeAllDropdowns = function() {
 	document.querySelectorAll('[data-dropdown-menu]').forEach(el => el.classList.add('hidden'));
 }
@@ -537,12 +626,14 @@ function attachEyeToggle(input) {
 	input.style.marginTop = '0';
 	input.style.marginBottom = '0';
 
+	// Insert wrapper right before the input and move the input inside it.
 	input.parentNode.insertBefore(wrapper, input);
 	wrapper.appendChild(input);
 
 	// Leave room on the right so typed text never sits under the icon
 	input.style.paddingRight = '2.75rem';
 
+	// Build the accessible eye toggle button anchored inside the right edge of the input box.
 	const btn = document.createElement('button');
 	btn.type = 'button';
 	btn.tabIndex = -1;
@@ -566,8 +657,10 @@ function attachEyeToggle(input) {
 		cursor: 'pointer',
 		zIndex: '2',
 	});
+	// Render FontAwesome eye icon (styles loaded via resources/css/app.css).
 	btn.innerHTML = '<i class="fas fa-eye text-sm" aria-hidden="true"></i>';
 
+	// Toggle between masked (`password`) and visible (`text`) input types on click.
 	btn.addEventListener('click', (e) => {
 		e.preventDefault();
 		const reveal = input.type === 'password';
@@ -587,6 +680,9 @@ function attachEyeToggle(input) {
 	wrapper.appendChild(btn);
 }
 
+/**
+ * Attaches password visibility toggles to all password inputs within `root` (defaults to `document`).
+ */
 function initPasswordEyeToggles(root) {
 	(root || document).querySelectorAll('input[type="password"]').forEach(attachEyeToggle);
 }
@@ -605,12 +701,18 @@ const _eyeObserver = new MutationObserver((mutations) => {
 	}
 });
 
+/**
+ * Starts observing `document.body` for newly added DOM subtrees containing password inputs.
+ */
 function startEyeObserver() {
 	if (document.body) {
 		_eyeObserver.observe(document.body, { childList: true, subtree: true });
 	}
 }
 
+/**
+ * Replaces literal `*` characters inside `<label>` text nodes with red `.required-asterisk` spans (styled in resources/css/app.css).
+ */
 function colorizeAsterisks(root) {
 	(root || document).querySelectorAll('label').forEach((label) => {
 		for (const node of Array.from(label.childNodes)) {
@@ -632,7 +734,7 @@ function colorizeAsterisks(root) {
 	});
 }
 
-// Run on initial page load
+// Run on initial page load (handles both deferred script loading and already-parsed DOM states)
 if (document.readyState === 'loading') {
 	document.addEventListener('DOMContentLoaded', () => {
 		captureCleanModalDefaults();
@@ -656,4 +758,5 @@ window.addEventListener('modal:opened', () => {
 	}, 50);
 });
 
+// Boot Alpine.js and process all declarative `x-data`, `x-show`, `x-model`, and `x-on` directives in the DOM.
 Alpine.start();
