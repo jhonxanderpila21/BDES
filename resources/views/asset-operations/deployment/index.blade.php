@@ -19,10 +19,6 @@
         ]"
     >
         <x-slot:actions>
-            <a href="{{ route('deployment.history') }}" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium text-sm shadow-sm">
-                <i class="fas fa-clock-rotate-left text-blue-600"></i>
-                History
-            </a>
             <button onclick="openGenericRecordReturnModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm shadow-sm">
                 <i class="fas fa-undo"></i>
                 Record Return
@@ -317,7 +313,7 @@
     {{-- MODAL 1: Create Deployment                               --}}
     {{-- ======================================================== --}}
     <x-modal id="create-deployment-modal" title="Deploy Asset">
-        <form action="{{ route('deployment.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4" x-data="{ borrowerType: 'personnel' }">
+        <form action="{{ route('deployment.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4" x-data="{ borrowerType: '' }">
             @csrf
 
             <x-form-group label="Select Available Asset ({{ $availableAssets->count() }} Available)" required>
@@ -339,14 +335,14 @@
 
             {{-- Borrower Type Selector --}}
             <div class="p-3 bg-gray-50 rounded-lg border border-gray-200 space-y-2">
-                <label class="block text-xs font-bold uppercase tracking-wider text-gray-700">Borrower / Deployment Type</label>
+                <label class="block text-xs font-bold uppercase tracking-wider text-gray-700">Borrower / Deployment Type <span class="text-red-500">*</span></label>
                 <div class="flex gap-4">
                     <label class="inline-flex items-center gap-2 cursor-pointer text-sm font-medium text-gray-700">
-                        <input type="radio" name="borrower_type" value="personnel" x-model="borrowerType" class="text-blue-600 focus:ring-blue-500">
+                        <input type="radio" name="borrower_type" value="personnel" x-model="borrowerType" required class="text-blue-600 focus:ring-blue-500">
                         <span><i class="fas fa-user-shield text-blue-600 mr-1"></i>Barangay Personnel / Responder</span>
                     </label>
                     <label class="inline-flex items-center gap-2 cursor-pointer text-sm font-medium text-gray-700">
-                        <input type="radio" name="borrower_type" value="resident" x-model="borrowerType" class="text-purple-600 focus:ring-purple-500">
+                        <input type="radio" name="borrower_type" value="resident" x-model="borrowerType" required class="text-purple-600 focus:ring-purple-500">
                         <span><i class="fas fa-house-user text-purple-600 mr-1"></i>Barangay Resident</span>
                     </label>
                 </div>
@@ -358,32 +354,21 @@
                     <i class="fas fa-id-card text-purple-600"></i> Resident Borrower Credentials
                 </p>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <x-form-group label="Resident Full Name">
-                        <input type="text" name="borrower_name" placeholder="e.g. Maria Corazon Santos" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm">
+                    <x-form-group label="Resident Full Name" required>
+                        <input type="text" name="borrower_name" :required="borrowerType === 'resident'" placeholder="e.g. Maria Corazon Santos" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm">
                     </x-form-group>
                     <x-form-group label="Contact Number">
                         <input type="text" name="borrower_contact" placeholder="e.g. 0917-123-4567" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm">
                     </x-form-group>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div class="md:col-span-1">
-                        <x-form-group label="Valid ID Type">
-                            <select name="borrower_id_type" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm bg-white">
-                                <option value="Barangay ID">Barangay ID</option>
-                                <option value="PhilHealth">PhilHealth</option>
-                                <option value="UMID">UMID / SSS</option>
-                                <option value="Driver's License">Driver's License</option>
-                                <option value="Voter's ID">Voter's ID</option>
-                                <option value="Passport">Passport</option>
-                            </select>
-                        </x-form-group>
-                    </div>
-                    <div class="md:col-span-2">
-                        <x-form-group label="Valid ID Number">
-                            <input type="text" name="borrower_id_number" placeholder="e.g. BRGY-2026-9812" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm">
-                        </x-form-group>
-                    </div>
-                </div>
+                <x-form-group label="Responsible Custodian" required>
+                    <select name="responsible_person" :required="borrowerType === 'resident'" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">-- Select Responsible Custodian --</option>
+                        @foreach($maintenanceUsers as $mUser)
+                            <option value="{{ $mUser->name }}">{{ $mUser->name }}</option>
+                        @endforeach
+                    </select>
+                </x-form-group>
                 <x-form-group label="Residential Address">
                     <input type="text" name="borrower_address" placeholder="e.g. House 14, Purok 3, Barangay Proper" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm">
                 </x-form-group>
@@ -393,13 +378,9 @@
                 <input type="text" name="destination" required placeholder="e.g. Purok A Evacuation Center, Zone 3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
             </x-form-group>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" x-show="borrowerType === 'personnel'">
+            <div x-show="borrowerType === 'personnel'">
                 <x-form-group label="Assigned Team / Responder">
                     <input type="text" name="assigned_team" placeholder="e.g. Alpha Rescue Team, Tanod Night Watch" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                </x-form-group>
-
-                <x-form-group label="Responsible Custodian / Person">
-                    <input type="text" name="responsible_person" placeholder="e.g. Officer Juan Dela Cruz" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
                 </x-form-group>
             </div>
 
@@ -413,17 +394,9 @@
                 </x-form-group>
             </div>
 
-            <x-form-group label="Purpose / Mission Description">
-                <textarea name="purpose" rows="2" placeholder="State the reason or operation for this deployment..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"></textarea>
+            <x-form-group label="Purpose / Mission Description" required>
+                <textarea name="purpose" rows="2" required placeholder="State the reason or operation for this deployment..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"></textarea>
             </x-form-group>
-
-            {{-- Signed Form / Valid ID / Slip File Input --}}
-            <x-receipt-input 
-                label="Signed Borrowing Slip, Resident ID, or Requisition Document" 
-                help="Upload signed borrowing form, mission order, or resident ID photocopy (PDF, JPG, PNG, WEBP, up to 5 files, 5 MB each)." 
-                :showReference="false" 
-                icon="fas fa-file-signature" 
-            />
 
             <div class="flex gap-3 mt-6">
                 <x-button variant="success" type="submit" class="flex-1" :disabled="$availableAssets->isEmpty()">
@@ -485,9 +458,6 @@
                         <i class="fas fa-circle-exclamation text-[11px]"></i>
                         <span id="return_date_error_msg">Return date cannot be earlier than deployment date.</span>
                     </p>
-                    <p id="return_date_hint" class="text-[11px] text-gray-500 mt-1">
-                        Must be on or after deployment date (<strong id="hint_dep_date" class="text-gray-700">—</strong>).
-                    </p>
                 </x-form-group>
 
                 <x-form-group label="Returned By / Received From">
@@ -495,24 +465,16 @@
                 </x-form-group>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <x-form-group label="Asset Condition" required>
-                    <select name="condition" id="return_condition" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                        <option value="good" selected>Good (Ready for deployment)</option>
-                        <option value="excellent">Excellent (Like new)</option>
-                        <option value="fair">Fair (Wear observed)</option>
-                        <option value="poor">Poor (Requires attention)</option>
-                    </select>
-                </x-form-group>
+            <input type="hidden" name="status" id="return_status" value="received">
 
-                <x-form-group label="Return Status" required>
-                    <select name="status" id="return_status" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                        <option value="received" selected>Received (Complete)</option>
-                        <option value="damage_noted">Damage Noted</option>
-                        <option value="incomplete_accessories">Incomplete Accessories</option>
-                    </select>
-                </x-form-group>
-            </div>
+            <x-form-group label="Asset Condition" required>
+                <select name="condition" id="return_condition" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+                    <option value="" selected disabled>-- Choose Condition --</option>
+                    <option value="good">Good</option>
+                    <option value="fair">Fair</option>
+                    <option value="poor">Poor</option>
+                </select>
+            </x-form-group>
 
             <x-form-group label="Actual Storage Location Upon Return">
                 <input type="text" name="actual_location" id="return_actual_location" placeholder="e.g. Barangay Hall Storage, Warehouse A" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
@@ -520,10 +482,6 @@
 
             <x-form-group label="Damage Notes (if any)">
                 <textarea name="damage_notes" id="return_damage_notes" rows="2" placeholder="Describe any observed damage or functional issues..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"></textarea>
-            </x-form-group>
-
-            <x-form-group label="Missing Accessories (if any)">
-                <textarea name="missing_accessories" id="return_missing_accessories" rows="2" placeholder="List any missing cables, straps, cases, or parts..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"></textarea>
             </x-form-group>
 
             {{-- Return Inspection Photo / Document Upload --}}
@@ -622,7 +580,7 @@
                     <input type="text" name="assigned_team" id="edit_assigned_team" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
                 </x-form-group>
 
-                <x-form-group label="Responsible Custodian / Person">
+                <x-form-group label="Responsible Custodian">
                     <input type="text" name="responsible_person" id="edit_responsible_person" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
                 </x-form-group>
             </div>
@@ -925,6 +883,9 @@
                 document.getElementById('return_deployment_team').textContent = 'Borrower / Custodian: ' + borrowerDisplay;
                 document.getElementById('return_returned_by').value = borrowerDisplay;
 
+                const condField = document.getElementById('return_condition');
+                if (condField) condField.value = '';
+
                 let depDate = deployment.deployment_date || '';
                 if (depDate.includes('T')) depDate = depDate.split('T')[0];
                 const depDateElem = document.getElementById('return_deployment_date');
@@ -935,8 +896,6 @@
                 if (depDate) {
                     const retDateField = document.getElementById('return_date');
                     retDateField.min = depDate;
-                    const hintDate = document.getElementById('hint_dep_date');
-                    if (hintDate) hintDate.textContent = depDate;
                     if (retDateField.value < depDate) {
                         retDateField.value = depDate;
                     }

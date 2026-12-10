@@ -264,6 +264,9 @@ class AssetController extends Controller
         if (isset($input['notes'])) {
             $input['notes'] = strip_tags(trim($input['notes']));
         }
+        if (isset($input['condition']) && strtolower((string) $input['condition']) === 'excellent') {
+            $input['condition'] = 'good';
+        }
         // Merge sanitized values back onto the request before validation.
         $request->merge($input);
 
@@ -302,7 +305,7 @@ class AssetController extends Controller
         $validated = $request->validate($rules, $messages);
 
         // Default new assets to Good condition & Available status (ready for deployment)
-        $validated['condition'] = $validated['condition'] ?? 'good';
+        $validated['condition'] = ($validated['condition'] ?? 'good') === 'excellent' ? 'good' : ($validated['condition'] ?? 'good');
         $validated['status'] = $validated['status'] ?? 'available';
 
         // Enforce Condition <-> Status correspondence (Poor assets can never be Deployed or Available)
@@ -513,6 +516,9 @@ class AssetController extends Controller
         if (isset($input['notes'])) {
             $input['notes'] = strip_tags(trim($input['notes']));
         }
+        if (isset($input['condition']) && strtolower((string) $input['condition']) === 'excellent') {
+            $input['condition'] = 'good';
+        }
         // Merge sanitized values onto the request prior to validation.
         $request->merge($input);
 
@@ -528,7 +534,7 @@ class AssetController extends Controller
             'acquisition_cost' => 'nullable|numeric|min:0|max:9999999999.99',
             'warranty_expiry'  => 'nullable|date',
             'location_id'      => 'required|exists:locations,id',
-            'condition'        => 'required|in:excellent,good,fair,poor',
+            'condition'        => 'required|in:good,fair,poor',
             'status'           => 'required|in:available,deployed,under_maintenance,out_of_service,lost,retired',
             'notes'            => 'nullable|string',
         ]);

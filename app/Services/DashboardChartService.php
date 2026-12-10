@@ -30,8 +30,8 @@ class DashboardChartService
     /**
      * Asset counts per active category, largest first.
      *
-     * Categories with no assets are omitted, and anything past the palette
-     * limit is summed into "Other".
+     * All active categories (including those with 0 assets) are displayed,
+     * and anything past the palette limit is summed into "Other".
      *
      * @return array{labels: list<string>, data: list<int>}
      */
@@ -41,8 +41,8 @@ class DashboardChartService
         $categories = AssetCategory::query()
             ->withCount('assets')
             ->where('status', 'active')
-            ->whereHas('assets')
             ->orderByDesc('assets_count')
+            ->orderBy('name')
             ->get(['id', 'name']);
 
         // Return empty label/data arrays when no active categories hold assets.

@@ -146,8 +146,7 @@ function renderAssetsByCategory() {
 						// Format hover tooltip as " Category: N units (XX.X%)".
 						label: (context) => {
 							const value = context.parsed;
-							const share = total ? ((value / total) * 100).toFixed(1) : '0.0';
-							return ` ${context.label}: ${value} units (${share}%)`;
+							return ` ${context.label}: ${value} ${value === 1 ? 'unit' : 'units'}`;
 						},
 					},
 				},

@@ -93,6 +93,10 @@ class DeploymentController extends Controller
         // Load reference lists of facilities and users for dispatch/return modal dropdowns
         $locations = Location::orderBy('name')->get();
         $users = User::orderBy('name')->get();
+        $maintenanceUsers = User::where('is_active', true)
+            ->whereNotIn('role', ['administrator', 'admin', 'viewer', 'staff'])
+            ->orderBy('name')
+            ->get();
 
         // Render resources/views/asset-operations/deployment/index.blade.php with all datasets
         return view('asset-operations.deployment.index', compact(
@@ -101,7 +105,8 @@ class DeploymentController extends Controller
             'availableAssets',
             'activeDeployments',
             'locations',
-            'users'
+            'users',
+            'maintenanceUsers'
         ));
     }
 
@@ -342,11 +347,11 @@ class DeploymentController extends Controller
                     ->where('status', 'available')
                     ->whereNotIn('condition', ['fair', 'poor']),
             ],
-            'borrower_type'        => ['nullable', 'in:personnel,resident'],
+            'borrower_type'        => ['required', 'in:personnel,resident'],
             'destination'          => ['required', 'string', 'max:255'],
             'assigned_team'        => ['nullable', 'string', 'max:255'],
-            'responsible_person'   => ['nullable', 'string', 'max:255'],
-            'borrower_name'        => ['nullable', 'string', 'max:255'],
+            'responsible_person'   => ['required_if:borrower_type,resident', 'nullable', 'string', 'max:255'],
+            'borrower_name'        => ['required_if:borrower_type,resident', 'nullable', 'string', 'max:255'],
             'borrower_contact'     => ['nullable', 'string', 'max:50'],
             'borrower_address'     => ['nullable', 'string', 'max:255'],
             'borrower_id_type'     => ['nullable', 'string', 'max:50'],
@@ -355,7 +360,7 @@ class DeploymentController extends Controller
             'approved_by'          => ['nullable', 'exists:users,id'],
             'deployment_date'      => ['required', 'date'],
             'expected_return_date' => ['nullable', 'date', 'after_or_equal:deployment_date'],
-            'purpose'              => ['nullable', 'string'],
+            'purpose'              => ['required', 'string'],
         ], \App\Services\ReceiptService::rules());
 
         // Merge custom deployment validation error messages with ReceiptService messages

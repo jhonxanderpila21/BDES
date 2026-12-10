@@ -817,7 +817,7 @@
                 <x-form-group label="Status" required>
                     <select name="status" id="create_maint_status" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
                         <option value="scheduled">Scheduled</option>
-                        <option value="in_progress" selected>In Progress (Set Under Maintenance)</option>
+                        <option value="in_progress" selected>In Progress</option>
                         <option value="pending">Pending</option>
                         <option value="completed">Completed</option>
                     </select>
@@ -1239,7 +1239,7 @@
                         <select name="final_condition" id="complete_final_condition" required onchange="if(this.value === 'fair') { document.getElementById('complete_final_status').value = 'under_maintenance'; }" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-xs bg-white">
                             <option value="good" selected>Good — Fully functional, minor normal wear</option>
                             <option value="excellent">Excellent — Like new / optimal operational order</option>
-                            <option value="fair">Fair — Needs further maintenance (Cannot be deployed)</option>
+                            <option value="fair">Fair — Needs further maintenance</option>
                             <option value="poor">Poor — Restricted operation / partial capability</option>
                         </select>
                     </x-form-group>
@@ -1247,8 +1247,8 @@
                     <x-form-group label="Verified Operational Status" required>
                         <select name="final_status" id="complete_final_status" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-xs bg-white">
                             <option value="available" selected>Available & Ready for Deployment</option>
-                            <option value="under_maintenance">Keep Under Maintenance (Further work needed)</option>
-                            <option value="out_of_service">Out of Service (Unrepairable / Defective)</option>
+                            <option value="under_maintenance">Keep Under Maintenance</option>
+                            <option value="out_of_service">Out of Service</option>
                             <option value="retired">Retired / Decommissioned</option>
                         </select>
                     </x-form-group>

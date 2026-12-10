@@ -80,7 +80,7 @@
     "src": "node_modules/@fortawesome/fontawesome-free/webfonts/fa-v4compatibility.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-B3hHcmi5.css",
+    "file": "assets/app-BhJFN5oe.css",
     "name": "app",
     "names": [
       "app.css"
@@ -117,7 +117,7 @@
     "isEntry": true
   },
   "resources/js/dashboard-charts.js": {
-    "file": "assets/dashboard-charts-BCh4SU69.js",
+    "file": "assets/dashboard-charts-CtL0_TKA.js",
     "name": "dashboard-charts",
     "src": "resources/js/dashboard-charts.js",
     "isEntry": true

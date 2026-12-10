@@ -139,8 +139,9 @@ class NotificationService
                         'icon_bg' => $priority === 'high' ? 'bg-rose-50 text-rose-600' : 'bg-amber-50 text-amber-600',
                         'color' => $priority === 'high' ? 'bg-rose-50 text-rose-600' : 'bg-amber-50 text-amber-600',
                         'url' => $m->asset_id ? route('assets.show', $m->asset_id) : route('maintenance.index', ['tab' => 'logs']),
-                        'timestamp' => $scheduled->diffForHumans(),
+                        'timestamp' => ($m->created_at ? Carbon::parse($m->created_at) : $scheduled)->diffForHumans(),
                         'date' => $scheduled,
+                        'sort_at' => $m->created_at ? Carbon::parse($m->created_at) : $scheduled,
                         'is_today' => $scheduled->isToday(),
                         'is_read' => isset($readMap[$id]),
                     ]);
@@ -183,8 +184,9 @@ class NotificationService
                         'icon_bg' => $priority === 'high' ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-blue-600',
                         'color' => $priority === 'high' ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-blue-600',
                         'url' => $d->asset_id ? route('assets.show', $d->asset_id) : route('deployment.index', ['status' => 'active']),
-                        'timestamp' => $returnDate->diffForHumans(),
+                        'timestamp' => ($d->created_at ? Carbon::parse($d->created_at) : $returnDate)->diffForHumans(),
                         'date' => $returnDate,
+                        'sort_at' => $d->created_at ? Carbon::parse($d->created_at) : $returnDate,
                         'is_today' => $returnDate->isToday(),
                         'is_read' => isset($readMap[$id]),
                     ]);
@@ -222,8 +224,9 @@ class NotificationService
                     'icon_bg' => 'bg-rose-50 text-rose-600',
                     'color' => 'bg-rose-50 text-rose-600',
                     'url' => $s->asset_id ? route('assets.show', $s->asset_id) : route('maintenance.index', ['tab' => 'schedules']),
-                    'timestamp' => $dueDate ? $dueDate->diffForHumans() : 'Due now',
+                    'timestamp' => ($s->created_at ? Carbon::parse($s->created_at) : ($dueDate ?? $today))->diffForHumans(),
                     'date' => $dueDate ?? $today,
+                    'sort_at' => $s->created_at ? Carbon::parse($s->created_at) : ($dueDate ?? $today),
                     'is_today' => $dueDate ? $dueDate->isToday() : false,
                     'is_read' => isset($readMap[$id]),
                 ]);
@@ -262,8 +265,9 @@ class NotificationService
                     'icon_bg' => $priority === 'high' ? 'bg-rose-50 text-rose-600' : 'bg-purple-50 text-purple-600',
                     'color' => $priority === 'high' ? 'bg-rose-50 text-rose-600' : 'bg-purple-50 text-purple-600',
                     'url' => $ins->asset_id ? route('assets.show', $ins->asset_id) : route('maintenance.index', ['tab' => 'inspections']),
-                    'timestamp' => $inspDate->diffForHumans(),
+                    'timestamp' => ($ins->created_at ? Carbon::parse($ins->created_at) : $inspDate)->diffForHumans(),
                     'date' => $inspDate,
+                    'sort_at' => $ins->created_at ? Carbon::parse($ins->created_at) : $inspDate,
                     'is_today' => $inspDate->isToday(),
                     'is_read' => isset($readMap[$id]),
                 ]);
@@ -302,8 +306,9 @@ class NotificationService
                     'icon_bg' => $priority === 'high' ? 'bg-rose-50 text-rose-600' : 'bg-amber-50 text-amber-600',
                     'color' => $priority === 'high' ? 'bg-rose-50 text-rose-600' : 'bg-amber-50 text-amber-600',
                     'url' => $r->asset_id ? route('assets.show', $r->asset_id) : route('reported-assets.show', $r->id),
-                    'timestamp' => $reportDate->diffForHumans(),
+                    'timestamp' => ($r->created_at ? Carbon::parse($r->created_at) : $reportDate)->diffForHumans(),
                     'date' => $reportDate,
+                    'sort_at' => $r->created_at ? Carbon::parse($r->created_at) : $reportDate,
                     'is_today' => $reportDate->isToday(),
                     'is_read' => isset($readMap[$id]),
                 ]);
@@ -341,6 +346,7 @@ class NotificationService
                     'url' => route('assets.show', $asset->id),
                     'timestamp' => $createdAt->diffForHumans(),
                     'date' => $createdAt,
+                    'sort_at' => $createdAt,
                     'is_today' => $createdAt->isToday(),
                     'is_read' => isset($readMap[$id]),
                 ]);
@@ -394,6 +400,7 @@ class NotificationService
                     'url' => $targetUrl,
                     'timestamp' => $logDate->diffForHumans(),
                     'date' => $logDate,
+                    'sort_at' => $logDate,
                     'is_today' => $logDate->isToday(),
                     'is_read' => isset($readMap[$id]),
                 ]);
@@ -403,14 +410,12 @@ class NotificationService
             report($e);
         }
 
-        // Sort unread first, then by newest date descending
+        // Sort by when the notification was created: latest hour first, oldest last
         return $notifications->sort(function ($a, $b) {
-            // Unread before read
-            if ($a['is_read'] !== $b['is_read']) {
-                return $a['is_read'] ? 1 : -1;
-            }
-            // Date descending (newest notifications at the top)
-            return $b['date'] <=> $a['date'];
+            $cmp = ($b['sort_at'] ?? $b['date'])->getTimestamp() <=> ($a['sort_at'] ?? $a['date'])->getTimestamp();
+
+            // Tie-breaker: higher source id (newer record) first
+            return $cmp !== 0 ? $cmp : (($b['source_id'] ?? 0) <=> ($a['source_id'] ?? 0));
         })->values();
     }
 

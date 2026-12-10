@@ -46,7 +46,7 @@ class PhilippineAccountingStandardService
         'Transportation'         => 7, // Emergency Ambulances, Rescue Patrol Vehicles, Disaster Response Pickups
         'Emergency Equipment'    => 7, // Heavy Generator Sets, Flood Pumping Systems, Water Filtration Units
         'Rescue Equipment'       => 5, // Rescue Boats, Chainsaws, Hydraulic Cutters, Extrication Tools
-        'Communication Devices'  => 5, // VHF/UHF Two-Way Radios, Repeaters, Satellite Base Stations
+        'Communication'          => 5, // VHF/UHF Two-Way Radios, Repeaters, Satellite Base Stations
         'Medical Supplies'       => 5, // Automated External Defibrillators (AED), Emergency Monitors
         'Information Technology' => 5, // Disaster Ops Monitoring Laptops, Server Units, CCTV Hubs
         'Default PPE'            => 5, // Standard Tangible Plant, Property, and Equipment
@@ -114,7 +114,7 @@ class PhilippineAccountingStandardService
 
         // Match emergency radio and communications hardware (5-year useful life).
         if (str_contains($haystack, 'radio') || str_contains($haystack, 'communication') || str_contains($haystack, 'base') || str_contains($haystack, 'repeater')) {
-            return self::USEFUL_LIFE_SCHEDULE['Communication Devices'];
+            return self::USEFUL_LIFE_SCHEDULE['Communication'];
         }
 
         // Match medical and life-saving emergency devices (5-year useful life).

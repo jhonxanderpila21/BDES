@@ -157,7 +157,7 @@
 
             <select name="condition" onchange="this.form.submit()" class="pl-3 pr-9 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
                 <option value="">All Conditions</option>
-                @foreach(['excellent' => 'Excellent', 'fair' => 'Fair', 'good' => 'Good', 'poor' => 'Poor'] as $key => $label)
+                @foreach(['fair' => 'Fair', 'good' => 'Good', 'poor' => 'Poor'] as $key => $label)
                     <option value="{{ $key }}" {{ request('condition') === $key ? 'selected' : '' }}>{{ $label }}</option>
                 @endforeach
             </select>
@@ -595,10 +595,9 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <x-form-group label="Condition" required>
                     <select name="condition" id="edit_asset_condition" required onchange="syncEditAssetConditionStatus(true)" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                        <option value="excellent">Excellent (Available)</option>
-                        <option value="good">Good (Available)</option>
-                        <option value="fair">Fair (Under Maintenance)</option>
-                        <option value="poor">Poor (Out of Service)</option>
+                        <option value="good">Good</option>
+                        <option value="fair">Fair</option>
+                        <option value="poor">Poor</option>
                     </select>
                 </x-form-group>
 
@@ -1160,7 +1159,9 @@
                 if (editTypeEl) editTypeEl.value = asset.type_id || '';
                 document.getElementById('edit_asset_serial_number').value = asset.serial_number || '';
                 document.getElementById('edit_asset_manufacturer').value = asset.manufacturer || '';
-                document.getElementById('edit_asset_condition').value = asset.condition || 'good';
+                let editCond = (asset.condition || 'good').toLowerCase();
+                if (editCond === 'excellent') editCond = 'good';
+                document.getElementById('edit_asset_condition').value = editCond;
                 document.getElementById('edit_asset_status').value = asset.status || 'available';
                 syncEditAssetConditionStatus(false);
                 document.getElementById('edit_asset_location_id').value = asset.location_id || '';

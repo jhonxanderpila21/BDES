@@ -52,8 +52,8 @@
         || $isActive('operational-requirements.*') 
         || $isActive('asset-needs.*');
 
-    $isOperationsActive = $isActive('deployment.*') 
-        || $isActive('returns.*') 
+    $isOperationsActive = $isActive('deployment.*')
+        || $isActive('returns.*')
         || $isActive('maintenance.*') 
         || $isActive('maintenance-schedules.*') 
         || $isActive('inspection.*') 
@@ -220,24 +220,14 @@
                     class="pl-3 pr-1 space-y-1 border-l-2 {{ $treeBorderClass }} ml-3.5 my-1"
                 >
                     @if($isAdmin || $isInventory || $isViewer)
-                        {{-- Deployments & Returns (Equipment Officer workflow) --}}
+                        {{-- Deployments & Returns --}}
                         <a
                             href="{{ route('deployment.index') }}"
                             title="Deployments & Returns"
-                            class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md transition-colors text-xs font-medium {{ $linkClass(($isActive('deployment.*') && !$isActive('deployment.history')) || $isActive('returns.*')) }}"
+                            class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md transition-colors text-xs font-medium {{ $linkClass($isActive('deployment.*') || $isActive('returns.*')) }}"
                         >
-                            <i class="fas fa-truck-ramp-box w-4 text-center {{ $iconClass(($isActive('deployment.*') && !$isActive('deployment.history')) || $isActive('returns.*')) }}"></i>
+                            <i class="fas fa-truck-ramp-box w-4 text-center {{ $iconClass($isActive('deployment.*') || $isActive('returns.*')) }}"></i>
                             <span>Deployments & Returns</span>
-                        </a>
-
-                        {{-- Deployment & Return History --}}
-                        <a
-                            href="{{ route('deployment.history') }}"
-                            title="Deployment & Return History"
-                            class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md transition-colors text-xs font-medium {{ $linkClass($isActive('deployment.history')) }}"
-                        >
-                            <i class="fas fa-clock-rotate-left w-4 text-center {{ $iconClass($isActive('deployment.history')) }}"></i>
-                            <span>Deployment & Return History</span>
                         </a>
                     @endif
 

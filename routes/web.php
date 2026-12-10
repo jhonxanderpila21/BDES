@@ -117,8 +117,8 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('asset-accessories', AssetAccessoryController::class)->except(['create', 'edit']);
 
     // Operations (Deployments & Returns): issuing assets to personnel/locations and logging returns.
-    // Historical deployments listing; registered before resource('deployment') so 'history' isn't treated as {deployment}.
-    Route::get('deployment/history', [DeploymentController::class, 'history'])->name('deployment.history');
+    // Historical deployments listing redirects to the unified deployment index.
+    Route::get('deployment/history', fn () => redirect()->route('deployment.index'))->name('deployment.history');
     // Process returning an actively deployed asset directly from a Deployment record.
     Route::post('deployment/{deployment}/return', [DeploymentController::class, 'returnAsset'])->name('deployment.return');
     // Standard CRUD routes for Deployment records.
