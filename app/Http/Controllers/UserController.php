@@ -143,20 +143,14 @@ class UserController extends Controller
             }
         }
 
-        // Auto-generate username and email from first and last name if not provided
+        // Auto-generate username from first and last name if not provided
         if (empty($input['username']) && ! empty($input['first_name']) && ! empty($input['last_name'])) {
             $input['username'] = self::generateBaseUsername($input['first_name'], $input['last_name']);
-        }
-        if (empty($input['email']) && ! empty($input['first_name']) && ! empty($input['last_name'])) {
-            $input['email'] = self::generateBaseEmail($input['first_name'], $input['last_name']);
         }
 
         // Automatically resolve any uniqueness collision with existing users (only when not using phone-as-username on add_user)
         if (! empty($input['username']) && $request->input('_form') !== 'add_user') {
             $input['username'] = self::makeUniqueUsername($input['username']);
-        }
-        if (! empty($input['email'])) {
-            $input['email'] = self::makeUniqueEmail($input['email']);
         }
 
         $request->merge($input);
@@ -405,15 +399,13 @@ class UserController extends Controller
             ]);
         }
 
-        $baseUser    = self::generateBaseUsername($firstName, $lastName);
-        $baseEmail   = self::generateBaseEmail($firstName, $lastName);
-        $uniqueUser  = self::makeUniqueUsername($baseUser);
-        $uniqueEmail = self::makeUniqueEmail($baseEmail);
+        $baseUser   = self::generateBaseUsername($firstName, $lastName);
+        $uniqueUser = self::makeUniqueUsername($baseUser);
 
         return response()->json([
             'username'     => $uniqueUser,
-            'email'        => $uniqueEmail,
-            'has_conflict' => ($uniqueUser !== $baseUser || $uniqueEmail !== $baseEmail),
+            'email'        => '',
+            'has_conflict' => ($uniqueUser !== $baseUser),
         ]);
     }
 
@@ -447,23 +439,6 @@ class UserController extends Controller
     }
 
     /**
-     * Compute base email from first and last name (lastname first, full names, dot-separated).
-     */
-    public static function generateBaseEmail(string $firstName, string $lastName, string $domain = 'bdes.gov'): string
-    {
-        $cleanFirst = preg_replace('/[^a-z0-9]/', '', strtolower(Str::slug($firstName, '')));
-        $cleanLast  = preg_replace('/[^a-z0-9]/', '', strtolower(Str::slug($lastName, '')));
-
-        if ($cleanLast !== '' && $cleanFirst !== '') {
-            $prefix = "{$cleanLast}.{$cleanFirst}";
-        } else {
-            $prefix = ($cleanLast ?: $cleanFirst) ?: 'user';
-        }
-
-        return "{$prefix}@{$domain}";
-    }
-
-    /**
      * Auto-increment username counter if it collides with an existing or archived user.
      */
     public static function makeUniqueUsername(string $username, ?int $ignoreUserId = null): string
@@ -488,38 +463,6 @@ class UserController extends Controller
             ->exists()) {
             $counter++;
             $candidate = "{$base}{$counter}";
-        }
-
-        return $candidate;
-    }
-
-    /**
-     * Auto-increment email counter if it collides with an existing or archived user.
-     */
-    public static function makeUniqueEmail(string $email, ?int $ignoreUserId = null): string
-    {
-        $email = strtolower(trim($email));
-        if ($email === '' || ! str_contains($email, '@')) {
-            return $email;
-        }
-
-        [$local, $domain] = explode('@', $email, 2);
-
-        if (preg_match('/^(.*?)([0-9]+)$/', $local, $matches)) {
-            $base    = $matches[1] !== '' ? $matches[1] : $local;
-            $counter = (int) $matches[2];
-        } else {
-            $base    = $local;
-            $counter = 1;
-        }
-
-        $candidate = $email;
-        while (User::withTrashed()
-            ->when($ignoreUserId, fn ($q) => $q->where('id', '!=', $ignoreUserId))
-            ->where('email', $candidate)
-            ->exists()) {
-            $counter++;
-            $candidate = "{$base}{$counter}@{$domain}";
         }
 
         return $candidate;

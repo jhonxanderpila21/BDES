@@ -72,14 +72,27 @@ class NotificationService
         $notifications = collect();
         $today = Carbon::today();
         $readMap = array_flip($this->getReadNotificationIds());
+        $currentUser = auth()->user();
+        $scopeToOwnActions = $currentUser && !$currentUser->isAdmin() && !$currentUser->isViewer() && !$currentUser->hasRole('viewer', 'staff');
 
         try {
             // 1. Maintenance Work Orders (Overdue & Due within 7 days)
-            $maintenances = Maintenance::with('asset')
+            $maintenancesQuery = Maintenance::with('asset')
                 ->whereIn('status', ['scheduled', 'pending', 'in_progress'])
                 ->whereNotNull('scheduled_date')
-                ->orderBy('scheduled_date', 'asc')
-                ->get();
+                ->orderBy('scheduled_date', 'asc');
+
+            if ($scopeToOwnActions) {
+                $uid = $currentUser->id;
+                $maintenancesQuery->where(function ($q) use ($uid) {
+                    $q->where('assigned_to', $uid)
+                      ->orWhere('confirmed_by', $uid)
+                      ->orWhere('verified_by', $uid)
+                      ->orWhereHas('assignedPersonnel', fn ($pq) => $pq->where('users.id', $uid));
+                });
+            }
+
+            $maintenances = $maintenancesQuery->get();
 
             foreach ($maintenances as $m) {
                 $scheduled = Carbon::parse($m->scheduled_date);
@@ -123,11 +136,21 @@ class NotificationService
             }
 
             // 2. Active Deployments (Overdue & Due for return within 3 days)
-            $deployments = Deployment::with('asset')
+            $deploymentsQuery = Deployment::with('asset')
                 ->where('status', 'active')
                 ->whereNotNull('expected_return_date')
-                ->orderBy('expected_return_date', 'asc')
-                ->get();
+                ->orderBy('expected_return_date', 'asc');
+
+            if ($scopeToOwnActions) {
+                $uid = $currentUser->id;
+                $uName = $currentUser->name;
+                $deploymentsQuery->where(function ($q) use ($uid, $uName) {
+                    $q->where('approved_by', $uid)
+                      ->orWhere('responsible_person', $uName);
+                });
+            }
+
+            $deployments = $deploymentsQuery->get();
 
             foreach ($deployments as $d) {
                 $returnDate = Carbon::parse($d->expected_return_date);
@@ -166,10 +189,15 @@ class NotificationService
             }
 
             // 3. Preventive Maintenance Schedules (Due or Overdue)
-            $schedules = MaintenanceSchedule::with('asset')
+            $schedulesQuery = MaintenanceSchedule::with('asset')
                 ->whereIn('status', [MaintenanceScheduleService::STATUS_DUE, MaintenanceScheduleService::STATUS_OVERDUE])
-                ->orderBy('next_due_date', 'asc')
-                ->get();
+                ->orderBy('next_due_date', 'asc');
+
+            if ($scopeToOwnActions) {
+                $schedulesQuery->where('maintenance_task', $currentUser->name);
+            }
+
+            $schedules = $schedulesQuery->get();
 
             foreach ($schedules as $s) {
                 $dueDate = $s->next_due_date ? Carbon::parse($s->next_due_date) : null;
@@ -204,12 +232,17 @@ class NotificationService
             }
 
             // 4. Scheduled Inspections (Overdue or Due within 7 days)
-            $inspections = Inspection::with('asset')
+            $inspectionsQuery = Inspection::with('asset')
                 ->where('status', 'scheduled')
                 ->whereNotNull('inspection_date')
                 ->where('inspection_date', '<=', $today->copy()->addDays(7)->toDateString())
-                ->orderBy('inspection_date', 'asc')
-                ->get();
+                ->orderBy('inspection_date', 'asc');
+
+            if ($scopeToOwnActions) {
+                $inspectionsQuery->where('inspector', $currentUser->name);
+            }
+
+            $inspections = $inspectionsQuery->get();
 
             foreach ($inspections as $ins) {
                 $inspDate = Carbon::parse($ins->inspection_date);
@@ -244,10 +277,20 @@ class NotificationService
             }
 
             // 5. Open Reported Assets (Pending or For Inspection)
-            $reports = ReportedAsset::with('asset')
+            $reportsQuery = ReportedAsset::with('asset')
                 ->whereIn('status', ['pending', 'for_inspection'])
-                ->latest('reported_date')
-                ->get();
+                ->latest('reported_date');
+
+            if ($scopeToOwnActions) {
+                $uid = $currentUser->id;
+                $reportsQuery->where(function ($q) use ($uid) {
+                    $q->where('reported_by', $uid)
+                      ->orWhere('confirmed_by', $uid)
+                      ->orWhereHas('assignedPersonnel', fn ($pq) => $pq->where('users.id', $uid));
+                });
+            }
+
+            $reports = $reportsQuery->get();
 
             foreach ($reports as $r) {
                 $reportDate = $r->reported_date ? Carbon::parse($r->reported_date) : Carbon::parse($r->created_at);
@@ -283,11 +326,20 @@ class NotificationService
             }
 
             // 6. Newly Added / Registered Equipment (Assets)
-            $recentAssets = Asset::with(['category', 'location'])
+            $recentAssetsQuery = Asset::with(['category', 'location'])
                 ->latest('created_at')
                 ->latest('id')
-                ->limit(100)
-                ->get();
+                ->limit(100);
+
+            if ($scopeToOwnActions) {
+                $myAssetIds = AuditLog::where('auditable_type', Asset::class)
+                    ->where('event', 'created')
+                    ->where('user_id', $currentUser->id)
+                    ->pluck('auditable_id');
+                $recentAssetsQuery->whereIn('id', $myAssetIds);
+            }
+
+            $recentAssets = $recentAssetsQuery->get();
 
             foreach ($recentAssets as $asset) {
                 $createdAt = $asset->created_at ? Carbon::parse($asset->created_at) : now();
@@ -319,11 +371,16 @@ class NotificationService
             }
 
             // 7. Recent Audit Trail Broadcast Events (Deployments, Returns, Maintenance, Retired)
-            $recentLogs = AuditLog::with(['user', 'auditable'])
+            $recentLogsQuery = AuditLog::with(['user', 'auditable'])
                 ->whereIn('event', ['deployed', 'returned', 'maintenance_started', 'maintenance_completed', 'retired'])
                 ->latest('created_at')
-                ->limit(100)
-                ->get();
+                ->limit(100);
+
+            if ($scopeToOwnActions) {
+                $recentLogsQuery->where('user_id', $currentUser->id);
+            }
+
+            $recentLogs = $recentLogsQuery->get();
 
             foreach ($recentLogs as $log) {
                 $logDate = $log->created_at ? Carbon::parse($log->created_at) : now();

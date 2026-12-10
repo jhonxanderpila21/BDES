@@ -112,8 +112,8 @@
     <x-modal id="return-modal" title="Record Asset Return">
         <form class="space-y-4">
             <x-form-group label="Asset" required>
-                <select class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-                    <option>Select Asset</option>
+                <select required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    <option value="" selected disabled>-- Select Asset --</option>
                     <option>Fire Extinguisher #001</option>
                     <option>First Aid Kit #005</option>
                     <option>Rescue Rope #002</option>
@@ -129,7 +129,8 @@
             </x-form-group>
 
             <x-form-group label="Condition" required>
-                <select class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                <select required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    <option value="" selected disabled>-- Choose Condition --</option>
                     <option>Good</option>
                     <option>Fair</option>
                     <option>Damaged</option>

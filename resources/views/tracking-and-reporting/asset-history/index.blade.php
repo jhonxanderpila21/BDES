@@ -24,14 +24,6 @@
             ['label' => 'Asset History & Audit Trail']
         ]"
     >
-        @if(!$isReadOnlyStaff)
-            <x-slot:actions>
-                <a href="{{ route('asset-history.export', request()->query()) }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 font-medium text-sm shadow-sm transition-colors">
-                    <i class="fas fa-file-csv"></i>
-                    Export Audit Log
-                </a>
-            </x-slot:actions>
-        @endif
     </x-page-header>
 
     {{-- Metrics Cards --}}

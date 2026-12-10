@@ -167,9 +167,9 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-center font-semibold text-sm">
                                 @php
-                                    $isPoorItem = strtolower($item->condition ?? 'good') === 'poor';
+                                    $isUnavailableItem = in_array(strtolower($item->condition ?? 'good'), ['fair', 'poor'], true);
                                 @endphp
-                                @if($item->quantity > 0 && !$isPoorItem)
+                                @if($item->quantity > 0 && !$isUnavailableItem)
                                     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         <i class="fas fa-check-circle text-[10px]"></i> Available
                                     </span>
@@ -511,7 +511,7 @@
                 document.getElementById('dtl_attach_cond_badge').innerHTML = condBadge;
 
                 // Status Badge
-                if (qty > 0 && cond !== 'poor') {
+                if (qty > 0 && cond !== 'fair' && cond !== 'poor') {
                     document.getElementById('dtl_attach_status_badge').innerHTML = '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><i class="fas fa-check-circle text-[9px]"></i> Available</span>';
                 } else {
                     document.getElementById('dtl_attach_status_badge').innerHTML = '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200"><i class="fas fa-circle-xmark text-[9px]"></i> Not Available</span>';

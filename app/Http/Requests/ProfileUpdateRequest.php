@@ -32,7 +32,6 @@ class ProfileUpdateRequest extends FormRequest
 
         $input['name'] = strip_tags(trim($input['name'] ?? ''));
         $input['username'] = !empty($input['username']) ? strtolower(trim(strip_tags($input['username']))) : null;
-        $input['email'] = strtolower(trim($input['email'] ?? ''));
 
         $this->merge($input);
     }
@@ -57,14 +56,6 @@ class ProfileUpdateRequest extends FormRequest
                 'string',
                 'max:50',
                 'alpha_dash:ascii',
-                Rule::unique(User::class)->ignore($this->user()->id),
-            ],
-            'email' => [
-                'required',
-                'string',
-                'lowercase',
-                'email',
-                'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
         ];

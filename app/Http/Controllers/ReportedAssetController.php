@@ -76,7 +76,7 @@ class ReportedAssetController extends Controller
         $statuses = collect(ReportedAssetService::statuses())->sort()->values()->all();
         $assets = Asset::with('category')->orderBy('name')->get();
         $locations = \App\Models\Location::orderBy('name')->pluck('name');
-        $personnelOptions = User::where('is_active', true)->orderBy('name')->get();
+        $personnelOptions = User::where('is_active', true)->whereNotIn('role', ['viewer', 'staff'])->orderBy('name')->get();
 
         return view('asset-operations.reported-assets.index', compact(
             'reports',
@@ -122,7 +122,7 @@ class ReportedAssetController extends Controller
         }
 
         $allowedNext = ReportedAssetService::allowedNextStatuses($reportedAsset->status);
-        $personnelOptions = User::where('is_active', true)->orderBy('name')->get();
+        $personnelOptions = User::where('is_active', true)->whereNotIn('role', ['viewer', 'staff'])->orderBy('name')->get();
 
         return view('asset-operations.reported-assets.show', compact('reportedAsset', 'allowedNext', 'personnelOptions'));
     }

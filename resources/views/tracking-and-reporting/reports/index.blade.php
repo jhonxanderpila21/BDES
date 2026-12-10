@@ -13,13 +13,6 @@
             ['label' => 'Reports Center']
         ]"
     >
-        <x-slot:actions>
-            <a href="{{ route('reports.export', array_merge(request()->query(), ['type' => $selectedType])) }}"
-               class="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium text-sm shadow-sm">
-                <i class="fas fa-file-csv"></i>
-                Export {{ $types[$selectedType]['title'] ?? 'Report' }} (CSV)
-            </a>
-        </x-slot:actions>
     </x-page-header>
 
     {{-- Compact Report Type Selector Bar --}}

@@ -41,7 +41,7 @@ class ArchivedRecordController extends Controller
         $records = ArchiveService::getArchivedRecords($filters, 15);
         $metrics = ArchiveService::getMetrics();
         $modules = collect(ArchiveService::registry())->sortBy('label')->all();
-        $users = User::orderBy('name')->get();
+        $users = User::whereNotIn('role', ['viewer', 'staff'])->orderBy('name')->get();
 
         return view('tracking-and-reporting.archived-records.index', compact(
             'records',

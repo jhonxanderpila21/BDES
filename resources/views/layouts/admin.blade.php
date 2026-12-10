@@ -305,7 +305,7 @@
                         clearTimeout(debounceTimer);
                         debounceTimer = setTimeout(function () {
                             form.submit();
-                        }, 500);
+                        }, 3000);
                     });
                 });
             });

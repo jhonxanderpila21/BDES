@@ -460,24 +460,42 @@
                     </p>
                 </x-form-group>
 
-                <x-form-group label="Returned By / Received From">
-                    <input type="text" name="returned_by" id="return_returned_by" placeholder="Person or team returning" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+                <x-form-group label="Received By" required>
+                    <select name="received_by" id="return_received_by" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white">
+                        <option value="" selected disabled>-- Select Receiver --</option>
+                        @foreach($receiverUsers as $rUser)
+                            <option value="{{ $rUser->id }}">
+                                {{ $rUser->name }} ({{ ucwords(str_replace('_', ' ', $rUser->role)) }})
+                            </option>
+                        @endforeach
+                    </select>
                 </x-form-group>
             </div>
 
             <input type="hidden" name="status" id="return_status" value="received">
 
-            <x-form-group label="Asset Condition" required>
-                <select name="condition" id="return_condition" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                    <option value="" selected disabled>-- Choose Condition --</option>
-                    <option value="good">Good</option>
-                    <option value="fair">Fair</option>
-                    <option value="poor">Poor</option>
-                </select>
-            </x-form-group>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <x-form-group label="Returned By">
+                    <input type="text" name="returned_by" id="return_returned_by" placeholder="Person or team returning" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+                </x-form-group>
+
+                <x-form-group label="Asset Condition" required>
+                    <select name="condition" id="return_condition" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white">
+                        <option value="" selected disabled>-- Choose Condition --</option>
+                        <option value="good">Good</option>
+                        <option value="fair">Fair</option>
+                        <option value="poor">Poor</option>
+                    </select>
+                </x-form-group>
+            </div>
 
             <x-form-group label="Actual Storage Location Upon Return">
-                <input type="text" name="actual_location" id="return_actual_location" placeholder="e.g. Barangay Hall Storage, Warehouse A" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+                <select name="actual_location" id="return_actual_location" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white">
+                    <option value="">-- Select Asset Location --</option>
+                    @foreach($locations as $loc)
+                        <option value="{{ $loc->name }}">{{ $loc->name }}</option>
+                    @endforeach
+                </select>
             </x-form-group>
 
             <x-form-group label="Damage Notes (if any)">

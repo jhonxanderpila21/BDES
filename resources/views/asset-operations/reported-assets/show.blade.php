@@ -360,7 +360,8 @@
                                 <label for="new_status" class="block text-xs font-semibold text-gray-700 mb-1.5">
                                     Next Lifecycle Stage <span class="text-red-500">*</span>
                                 </label>
-                                <select id="new_status" name="new_status" class="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
+                                <select id="new_status" name="new_status" required class="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
+                                    <option value="" selected disabled>-- Select Next Stage --</option>
                                     @foreach($allowedNext as $nextStatus)
                                         <option value="{{ $nextStatus }}">{{ $nextStatus }}</option>
                                     @endforeach
@@ -444,7 +445,7 @@
                     <label class="flex items-center gap-2.5 text-xs text-gray-700 hover:text-gray-900 cursor-pointer">
                         <input type="checkbox" name="personnel[]" value="{{ $user->id }}" {{ $reportedAsset->assignedPersonnel->contains($user->id) ? 'checked' : '' }} class="rounded text-blue-600 focus:ring-blue-500 h-4 w-4">
                         <span class="font-medium text-gray-900">{{ $user->name }}</span>
-                        <span class="text-gray-400">({{ ucfirst($user->role) }})</span>
+                        <span class="text-gray-400">({{ ucwords(str_replace('_', ' ', $user->role)) }})</span>
                     </label>
                 @endforeach
             </div>
@@ -484,7 +485,7 @@
                     <label class="flex items-center gap-2.5 text-xs text-gray-700 hover:text-gray-900 cursor-pointer">
                         <input type="checkbox" name="personnel[]" value="{{ $user->id }}" {{ $reportedAsset->assignedPersonnel->contains($user->id) ? 'checked' : '' }} class="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4">
                         <span class="font-medium text-gray-900">{{ $user->name }}</span>
-                        <span class="text-gray-400">({{ ucfirst($user->role) }})</span>
+                        <span class="text-gray-400">({{ ucwords(str_replace('_', ' ', $user->role)) }})</span>
                     </label>
                 @endforeach
             </div>

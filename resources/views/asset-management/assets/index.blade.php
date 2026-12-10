@@ -758,8 +758,9 @@
             </x-form-group>
 
             <x-form-group label="Status" required>
-                <select name="status" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                    <option value="active" {{ old('status', 'active') === 'active' ? 'selected' : '' }}>Active</option>
+                <select name="status" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                    <option value="" disabled {{ old('status') ? '' : 'selected' }}>-- Select Status --</option>
+                    <option value="active" {{ old('status') === 'active' ? 'selected' : '' }}>Active</option>
                     <option value="inactive" {{ old('status') === 'inactive' ? 'selected' : '' }}>Inactive</option>
                 </select>
             </x-form-group>

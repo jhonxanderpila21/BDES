@@ -362,7 +362,7 @@
                         <label class="flex items-center gap-2.5 text-xs text-gray-700 hover:text-gray-900 cursor-pointer">
                             <input type="checkbox" name="personnel[]" value="{{ $user->id }}" class="rounded text-blue-600 focus:ring-blue-500 h-4 w-4">
                             <span class="font-medium text-gray-900">{{ $user->name }}</span>
-                            <span class="text-gray-400">({{ ucfirst($user->role) }})</span>
+                            <span class="text-gray-400">({{ ucwords(str_replace('_', ' ', $user->role)) }})</span>
                         </label>
                     @empty
                         <p class="text-xs text-gray-400">No active personnel available.</p>
@@ -440,7 +440,7 @@
                         <label class="flex items-center gap-2.5 text-xs text-gray-700 hover:text-gray-900 cursor-pointer">
                             <input type="checkbox" name="personnel[]" value="{{ $user->id }}" class="edit-personnel-checkbox rounded text-blue-600 focus:ring-blue-500 h-4 w-4">
                             <span class="font-medium text-gray-900">{{ $user->name }}</span>
-                            <span class="text-gray-400">({{ ucfirst($user->role) }})</span>
+                            <span class="text-gray-400">({{ ucwords(str_replace('_', ' ', $user->role)) }})</span>
                         </label>
                     @endforeach
                 </div>
@@ -472,7 +472,7 @@
                         <label class="flex items-center gap-2.5 text-xs text-gray-700 hover:text-gray-900 cursor-pointer">
                             <input type="checkbox" name="personnel[]" value="{{ $user->id }}" class="confirm-personnel-checkbox rounded text-blue-600 focus:ring-blue-500 h-4 w-4">
                             <span class="font-medium text-gray-900">{{ $user->name }}</span>
-                            <span class="text-gray-400">({{ ucfirst($user->role) }})</span>
+                            <span class="text-gray-400">({{ ucwords(str_replace('_', ' ', $user->role)) }})</span>
                         </label>
                     @endforeach
                 </div>
@@ -512,7 +512,7 @@
                         <label class="flex items-center gap-2.5 text-xs text-gray-700 hover:text-gray-900 cursor-pointer">
                             <input type="checkbox" name="personnel[]" value="{{ $user->id }}" class="assign-standalone-checkbox rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4">
                             <span class="font-medium text-gray-900">{{ $user->name }}</span>
-                            <span class="text-gray-400">({{ ucfirst($user->role) }})</span>
+                            <span class="text-gray-400">({{ ucwords(str_replace('_', ' ', $user->role)) }})</span>
                         </label>
                     @endforeach
                 </div>

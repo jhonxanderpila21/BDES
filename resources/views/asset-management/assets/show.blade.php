@@ -750,7 +750,8 @@
                     <div>
                         <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Document Type *</label>
                         <select name="document_type" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
-                            <option value="manual" selected>User / Service Manual</option>
+                            <option value="" selected disabled>-- Select Document Type --</option>
+                            <option value="manual">User / Service Manual</option>
                             <option value="warranty">Warranty Certificate</option>
                             <option value="registration">Vehicle / Unit Registration</option>
                             <option value="certificate">Inspection Certificate</option>

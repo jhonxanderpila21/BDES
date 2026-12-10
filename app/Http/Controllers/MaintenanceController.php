@@ -22,13 +22,8 @@ class MaintenanceController extends Controller
      */
     public function index(Request $request)
     {
-        $requestedTab = $request->get('tab');
-        if ($requestedTab === 'schedules') {
-            $activeTab = 'logs';
-        } else {
-            $activeTab = $request->get('tab', 'logs');
-        }
-        if (!in_array($activeTab, ['logs', 'inspections'], true)) {
+        $activeTab = $request->get('tab', 'logs');
+        if (!in_array($activeTab, ['logs', 'schedules', 'inspections'], true)) {
             $activeTab = 'logs';
         }
 
@@ -53,11 +48,15 @@ class MaintenanceController extends Controller
 
         // Assets and Users datasets
         $assets = Asset::with(['type', 'category'])->orderBy('name')->get();
-        $users = User::orderBy('name')->get();
+        $users = User::whereNotIn('role', ['viewer', 'staff'])->orderBy('name')->get();
+        $maintenanceUsers = User::where('is_active', true)
+            ->whereNotIn('role', ['administrator', 'admin', 'viewer', 'staff'])
+            ->orderBy('name')
+            ->get();
 
         // 1. Preventive Schedules Data
         $schedulesQuery = MaintenanceSchedule::with(['asset.type', 'asset.category', 'receipts']);
-        if ($request->filled('schedule_search') || ($request->filled('search') && $activeTab === 'logs')) {
+        if ($request->filled('schedule_search') || ($request->filled('search') && in_array($activeTab, ['logs', 'schedules'], true))) {
             $search = $request->get('schedule_search', $request->search);
             $schedulesQuery->where(function ($q) use ($search) {
                 $q->where('maintenance_task', 'like', "%{$search}%")
@@ -108,7 +107,7 @@ class MaintenanceController extends Controller
             'parts',
             'receipts',
         ]);
-        if ($request->filled('search') && $activeTab === 'logs') {
+        if ($request->filled('search') && in_array($activeTab, ['logs', 'schedules'], true)) {
             $search = $request->search;
             $maintenancesQuery->where(function ($q) use ($search) {
                 $q->where('work_order_number', 'like', "%{$search}%")
@@ -130,7 +129,7 @@ class MaintenanceController extends Controller
         if ($priorities = $this->filterValues($request, 'priority')) {
             $maintenancesQuery->whereIn('priority', $priorities);
         }
-        if (($statuses = $this->filterValues($request, 'status')) && $activeTab === 'logs') {
+        if (($statuses = $this->filterValues($request, 'status')) && in_array($activeTab, ['logs', 'schedules'], true)) {
             $expanded = [];
             foreach ($statuses as $st) {
                 if ($st === 'active') {
@@ -146,33 +145,36 @@ class MaintenanceController extends Controller
             }
         }
 
-        // Record type classification: all, work_orders, schedules
-        $recordType = $request->get('record_type', 'all');
+        // Record type classification based on active tab: logs = work_orders (One-Time), schedules = schedules
+        $recordType = $activeTab === 'schedules'
+            ? 'schedules'
+            : ($activeTab === 'logs' ? 'work_orders' : $request->get('record_type', 'all'));
 
-        // Merge Work Orders and Schedules into unified collection for the maintenance table
+        // Merge Work Orders and Schedules into unified collection for the active tab
+        $workOrders = $maintenancesQuery->latest('id')->get()->map(function ($m) {
+            $m->is_schedule = false;
+            $m->record_type = 'WO';
+            $m->sort_date = $m->scheduled_date ? \Carbon\Carbon::parse($m->scheduled_date)->timestamp : $m->created_at->timestamp;
+            return $m;
+        });
+
+        $scheduleItems = $schedulesQuery->latest('id')->get()->map(function ($s) {
+            $s->is_schedule = true;
+            $s->record_type = 'SCHED';
+            $s->sort_date = $s->next_due_date ? \Carbon\Carbon::parse($s->next_due_date)->timestamp : $s->created_at->timestamp;
+            return $s;
+        });
+
+        $oneTimeCount = Maintenance::count();
+        $scheduledCount = MaintenanceSchedule::count();
+
         if ($recordType === 'schedules') {
-            $workOrders = collect();
+            $mergedCollection = $scheduleItems->sortBy('sort_date')->values();
+        } elseif ($recordType === 'work_orders') {
+            $mergedCollection = $workOrders->sortBy('sort_date')->values();
         } else {
-            $workOrders = $maintenancesQuery->latest('id')->get()->map(function ($m) {
-                $m->is_schedule = false;
-                $m->record_type = 'WO';
-                $m->sort_date = $m->scheduled_date ? \Carbon\Carbon::parse($m->scheduled_date)->timestamp : $m->created_at->timestamp;
-                return $m;
-            });
+            $mergedCollection = $workOrders->concat($scheduleItems)->sortBy('sort_date')->values();
         }
-
-        if ($recordType === 'work_orders') {
-            $scheduleItems = collect();
-        } else {
-            $scheduleItems = $schedulesQuery->latest('id')->get()->map(function ($s) {
-                $s->is_schedule = true;
-                $s->record_type = 'SCHED';
-                $s->sort_date = $s->next_due_date ? \Carbon\Carbon::parse($s->next_due_date)->timestamp : $s->created_at->timestamp;
-                return $s;
-            });
-        }
-
-        $mergedCollection = $workOrders->concat($scheduleItems)->sortBy('sort_date')->values();
         $page = (int) $request->get('logs_page', 1);
         $perPage = 10;
         $maintenances = new \Illuminate\Pagination\LengthAwarePaginator(
@@ -215,7 +217,7 @@ class MaintenanceController extends Controller
             }
         }
         $inspections = $inspectionsQuery->orderBy('id', 'asc')->paginate(10, ['*'], 'inspections_page')->withQueryString();
-        $inspectionResults = ['conditional_pass', 'failed', 'passed'];
+        $inspectionResults = ['failed', 'passed'];
         $inspectionStatuses = ['completed', 'overdue', 'scheduled'];
 
         // 4. Spare Parts & Components Inventory for Parts Selector
@@ -250,6 +252,7 @@ class MaintenanceController extends Controller
             'metrics',
             'assets',
             'users',
+            'maintenanceUsers',
             'schedules',
             'assetTypes',
             'intervalTypes',
@@ -262,6 +265,8 @@ class MaintenanceController extends Controller
             'inspectionResults',
             'inspectionStatuses',
             'recordType',
+            'oneTimeCount',
+            'scheduledCount',
             'inventoryParts'
         ));
     }

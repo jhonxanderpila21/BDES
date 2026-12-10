@@ -93,10 +93,10 @@ class AssetHistoryController extends Controller
         ];
 
         if ($isAdmin) {
-            $users = User::orderBy('name')->get();
+            $users = User::whereNotIn('role', ['viewer', 'staff'])->orderBy('name')->get();
         } else {
             $actorIds = (clone $metricsBase)->whereNotNull('user_id')->distinct()->pluck('user_id');
-            $users = User::whereIn('id', $actorIds)->orderBy('name')->get();
+            $users = User::whereIn('id', $actorIds)->whereNotIn('role', ['viewer', 'staff'])->orderBy('name')->get();
         }
 
         return view('tracking-and-reporting.asset-history.index', compact('logs', 'metrics', 'users', 'isAdmin', 'isViewer'));

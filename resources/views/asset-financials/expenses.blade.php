@@ -15,12 +15,6 @@
             ['label' => 'Asset Expenses']
         ]"
     >
-        <x-slot:actions>
-            <a href="{{ route('financials.expenses.export', request()->query()) }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-sm font-medium shadow-sm">
-                <i class="fas fa-file-csv text-emerald-600"></i>
-                Export to CSV
-            </a>
-        </x-slot:actions>
     </x-page-header>
 
     {{-- Financial KPI Metric Cards --}}

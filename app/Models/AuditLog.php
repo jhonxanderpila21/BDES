@@ -154,6 +154,11 @@ class AuditLog extends Model
             return $query;
         }
 
+        // Inventory & Maintenance users only view audit records they performed themselves
+        if (!$user->isViewer() && !$user->hasRole('viewer', 'staff')) {
+            $query->where('user_id', $user->id);
+        }
+
         $query->whereIn('auditable_type', self::OPERATIONAL_AUDITABLE_TYPES)
               ->whereNotIn('event', self::RESTRICTED_EVENTS)
               ->where(function (Builder $q) {
@@ -188,6 +193,10 @@ class AuditLog extends Model
 
         if ($user->isAdmin()) {
             return true;
+        }
+
+        if (!$user->isViewer() && !$user->hasRole('viewer', 'staff') && (int) $this->user_id !== (int) $user->id) {
+            return false;
         }
 
         if (!in_array($this->auditable_type, self::OPERATIONAL_AUDITABLE_TYPES, true)) {

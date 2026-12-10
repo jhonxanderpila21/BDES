@@ -16,15 +16,6 @@
             ['label' => 'Depreciation Value']
         ]"
     >
-        <x-slot:actions>
-            <a
-                href="{{ route('financials.depreciation.export') }}"
-                class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm font-medium shadow-sm transition"
-            >
-                <i class="fas fa-file-csv text-emerald-600"></i>
-                <span>Export CSV</span>
-            </a>
-        </x-slot:actions>
     </x-page-header>
 
     {{-- Financial KPI Cards --}}

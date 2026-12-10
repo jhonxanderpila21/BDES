@@ -87,6 +87,10 @@ class DeploymentController extends Controller
             ->whereNotIn('role', ['administrator', 'admin', 'viewer', 'staff'])
             ->orderBy('name')
             ->get();
+        $receiverUsers = User::where('is_active', true)
+            ->whereNotIn('role', ['viewer', 'staff'])
+            ->orderBy('name')
+            ->get();
 
         return view('asset-operations.deployment.index', compact(
             'deployments',
@@ -95,7 +99,8 @@ class DeploymentController extends Controller
             'activeDeployments',
             'locations',
             'users',
-            'maintenanceUsers'
+            'maintenanceUsers',
+            'receiverUsers'
         ));
     }
 

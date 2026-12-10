@@ -376,6 +376,7 @@
 
                 <x-form-group label="Location Type" required>
                     <select name="type" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+                        <option value="" selected disabled>-- Select Location Type --</option>
                         <option value="storage">Storage</option>
                         <option value="office">Office</option>
                         <option value="depot">Depot</option>

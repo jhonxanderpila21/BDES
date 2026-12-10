@@ -24,11 +24,12 @@
                 @if($activeTab === 'logs')
                     <button onclick="openCreateMaintenanceModal()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm shadow-sm">
                         <i class="fas fa-plus"></i>
-                        Create Maintenance
+                        Create One-Time Maintenance
                     </button>
+                @elseif($activeTab === 'schedules')
                     <button onclick="openAddScheduleModal()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium text-sm shadow-sm">
                         <i class="fas fa-calendar-plus"></i>
-                        Add Schedule
+                        Create Scheduled Maintenance
                     </button>
                 @else
                     <button onclick="openCreateInspectionModal()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium text-sm shadow-sm">
@@ -46,13 +47,14 @@
     {{-- High-Level KPI Summary Cards --}}
     @php
         $isLogsTab = $activeTab === 'logs';
+        $isSchedTab = $activeTab === 'schedules';
         $isInspTab = $activeTab === 'inspections';
         $currStatus = request('status');
 
         $activeOrdersActive = $isLogsTab && in_array($currStatus, ['active', 'in_progress', 'scheduled', 'pending']);
         $completedLogsActive = $isLogsTab && $currStatus === 'completed';
         $allInspActive = $isInspTab && empty($currStatus);
-        $dueSchedActive = $isLogsTab && in_array($currStatus, ['due_overdue', 'due', 'overdue']);
+        $dueSchedActive = $isSchedTab || in_array($currStatus, ['due_overdue', 'due', 'overdue']);
     @endphp
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <x-kpi-card
@@ -94,70 +96,73 @@
             icon="fas fa-calendar-check"
             color="amber"
             :subtitle="$metrics['schedules_due'] . ' due / overdue'"
-            :href="route('maintenance.index', ['tab' => 'logs', 'status' => 'due_overdue'])"
+            :href="route('maintenance.index', ['tab' => 'schedules'])"
             :active="$dueSchedActive"
-            tooltip="View due/overdue schedules"
+            tooltip="View scheduled maintenance"
         />
     </div>
 
     {{-- Main Module Tabs Navigation --}}
-    <div class="flex border-b border-gray-200 mb-6 space-x-1">
+    <div class="flex border-b border-gray-200 mb-6 space-x-1 overflow-x-auto">
         <a 
             href="{{ route('maintenance.index', ['tab' => 'logs']) }}"
-            class="flex items-center gap-2 py-3 px-5 text-sm font-semibold border-b-2 transition-colors {{ $activeTab === 'logs' ? 'border-blue-600 text-blue-600 bg-blue-50/40 rounded-t-lg' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }}"
+            class="flex items-center gap-2 py-3 px-5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap {{ $activeTab === 'logs' ? 'border-blue-600 text-blue-600 bg-blue-50/40 rounded-t-lg' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }}"
         >
             <i class="fas fa-wrench"></i>
-            <span>Maintenance Logs</span>
+            <span>One-Time Maintenance</span>
             <span class="ml-1 px-2 py-0.5 text-xs rounded-full {{ $activeTab === 'logs' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600' }}">
-                {{ $maintenances->total() }}
+                {{ $oneTimeCount ?? 0 }}
+            </span>
+        </a>
+
+        <a 
+            href="{{ route('maintenance.index', ['tab' => 'schedules']) }}"
+            class="flex items-center gap-2 py-3 px-5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap {{ $activeTab === 'schedules' ? 'border-indigo-600 text-indigo-600 bg-indigo-50/40 rounded-t-lg' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }}"
+        >
+            <i class="fas fa-calendar-check"></i>
+            <span>Scheduled Maintenance</span>
+            <span class="ml-1 px-2 py-0.5 text-xs rounded-full {{ $activeTab === 'schedules' ? 'bg-indigo-100 text-indigo-800' : 'bg-gray-100 text-gray-600' }}">
+                {{ $scheduledCount ?? 0 }}
             </span>
         </a>
 
         <a 
             href="{{ route('maintenance.index', ['tab' => 'inspections']) }}"
-            class="flex items-center gap-2 py-3 px-5 text-sm font-semibold border-b-2 transition-colors {{ $activeTab === 'inspections' ? 'border-blue-600 text-blue-600 bg-blue-50/40 rounded-t-lg' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }}"
+            class="flex items-center gap-2 py-3 px-5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap {{ $activeTab === 'inspections' ? 'border-emerald-600 text-emerald-600 bg-emerald-50/40 rounded-t-lg' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }}"
         >
             <i class="fas fa-clipboard-check"></i>
             <span>Asset Inspections</span>
-            <span class="ml-1 px-2 py-0.5 text-xs rounded-full {{ $activeTab === 'inspections' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600' }}">
+            <span class="ml-1 px-2 py-0.5 text-xs rounded-full {{ $activeTab === 'inspections' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600' }}">
                 {{ $inspections->total() }}
             </span>
         </a>
     </div>
 
     {{-- ========================================================================= --}}
-    {{-- TAB 1: MAINTENANCE LOGS & WORK ORDERS                                     --}}
+    {{-- TAB 1 & 2: ONE-TIME MAINTENANCE / SCHEDULED MAINTENANCE                   --}}
     {{-- ========================================================================= --}}
-    @if($activeTab === 'logs')
+    @if(in_array($activeTab, ['logs', 'schedules'], true))
         <div>
             <div class="mb-4">
                 <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
-                    <i class="fas fa-wrench text-blue-600"></i>
-                    <span>Maintenance & Repair Logs</span>
-                    <span class="px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-800 font-semibold">
+                    <i class="fas {{ $activeTab === 'schedules' ? 'fa-calendar-check text-indigo-600' : 'fa-wrench text-blue-600' }}"></i>
+                    <span>{{ $activeTab === 'schedules' ? 'Scheduled Maintenance' : 'One-Time Maintenance' }}</span>
+                    <span class="px-2 py-0.5 text-xs rounded-full {{ $activeTab === 'schedules' ? 'bg-indigo-100 text-indigo-800' : 'bg-blue-100 text-blue-800' }} font-semibold">
                         {{ $maintenances->total() }}
                     </span>
                 </h2>
-                <p class="text-xs text-gray-500 mt-0.5">Track maintenance records, corrective repairs, servicing logs, and scheduled preventive routines.</p>
+                <p class="text-xs text-gray-500 mt-0.5">
+                    {{ $activeTab === 'schedules' ? 'Track recurring preventive maintenance schedules and due dates.' : 'Track one-time maintenance records, corrective repairs, and servicing logs.' }}
+                </p>
             </div>
 
-            {{-- Search & Filters for Merged Maintenance Logs --}}
+            {{-- Search & Filters --}}
             <x-card class="mb-6 overflow-visible rounded-2xl">
             <form action="{{ route('maintenance.index') }}" method="GET" id="searchLogForm" class="flex flex-col lg:flex-row lg:items-center gap-3">
-                <input type="hidden" name="tab" value="logs">
+                <input type="hidden" name="tab" value="{{ $activeTab }}">
                 <div class="flex-1 min-w-[220px]">
                     <x-search-bar name="search" value="{{ request('search') }}" placeholder="Search maintenance, schedules, tasks, technician, or asset..." />
                 </div>
-
-                {{-- Record Type Filter --}}
-                @php
-                    $currentRecordType = request('record_type', 'all');
-                @endphp
-                <select name="record_type" data-single-filter onchange="this.form.submit()" class="px-3.5 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <option value="all" {{ $currentRecordType === 'all' ? 'selected' : '' }}>All Records</option>
-                    <option value="work_orders" {{ $currentRecordType === 'work_orders' ? 'selected' : '' }}>Maintenance Records</option>
-                    <option value="schedules" {{ $currentRecordType === 'schedules' ? 'selected' : '' }}>Schedules (SCHED)</option>
-                </select>
 
                 {{-- Type Filter (Checklist) --}}
                 <select name="type" class="px-3.5 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -191,7 +196,7 @@
                 </select>
 
                 @if(request()->hasAny(['search', 'record_type', 'type', 'priority', 'status']))
-                    <a href="{{ route('maintenance.index', ['tab' => 'logs']) }}" class="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap shrink-0">
+                    <a href="{{ route('maintenance.index', ['tab' => $activeTab]) }}" class="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap shrink-0">
                         Reset
                     </a>
                 @endif
@@ -205,7 +210,6 @@
                         <thead class="bg-gray-50 border-b border-gray-200">
                             <tr>
                                 <th class="px-3.5 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Asset</th>
-                                <th class="px-3 py-3 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Type</th>
                                 <th class="px-3 py-3 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Priority</th>
                                 <th class="px-3 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Task & Assigned</th>
                                 <th class="px-3 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Parts &amp; Materials</th>
@@ -234,24 +238,6 @@
                                             </div>
                                         @endif
                                         <p class="text-sm font-bold text-gray-900">{{ $item->asset->name ?? 'Unknown Asset' }}</p>
-                                    </td>
-
-                                    {{-- Type Column --}}
-                                    <td class="px-3 py-3 align-middle whitespace-nowrap text-center">
-                                        @php
-                                            $typeLabel = !empty($item->is_schedule) ? 'preventive' : strtolower($item->type ?? 'routine');
-                                            $typeBadge = match($typeLabel) {
-                                                'preventive' => 'bg-purple-100 text-purple-800 border border-purple-200',
-                                                'corrective', 'repair' => 'bg-amber-100 text-amber-800 border border-amber-200',
-                                                'emergency'  => 'bg-rose-100 text-rose-800 border border-rose-200',
-                                                'inspection' => 'bg-teal-100 text-teal-800 border border-teal-200',
-                                                'overhaul'   => 'bg-indigo-100 text-indigo-800 border border-indigo-200',
-                                                default      => 'bg-blue-100 text-blue-800 border border-blue-200',
-                                            };
-                                        @endphp
-                                        <span class="inline-block px-2.5 py-0.5 text-[10px] font-bold uppercase rounded-full {{ $typeBadge }}">
-                                            {{ ucfirst($typeLabel) }}
-                                        </span>
                                     </td>
 
                                     {{-- Priority Column --}}
@@ -451,7 +437,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="{{ $isReadOnlyStaff ? 7 : 8 }}" class="px-6 py-12 text-center">
+                                    <td colspan="{{ $isReadOnlyStaff ? 6 : 7 }}" class="px-6 py-12 text-center">
                                         <x-empty-state icon="fas fa-wrench" title="No maintenance records found" description="Create a maintenance record or add a preventive schedule to log maintenance." />
                                     </td>
                                 </tr>
@@ -526,7 +512,6 @@
                                     <th class="px-6 py-3.5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Next Due</th>
                                     <th class="px-6 py-3.5 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Result</th>
                                     <th class="px-6 py-3.5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Findings</th>
-                                    <th class="px-6 py-3.5 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Status</th>
                                     @if(!$isReadOnlyStaff)
                                         <th class="px-6 py-3.5 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
                                     @endif
@@ -566,29 +551,20 @@
                                         <td class="px-6 py-4 align-middle text-sm text-gray-600 max-w-xs text-left">
                                             <span class="truncate block" title="{{ $insp->findings }}">{{ Str::limit($insp->findings, 35) ?: 'None reported' }}</span>
                                         </td>
-                                        <td class="px-6 py-4 align-middle whitespace-nowrap text-center">
-                                            @php
-                                                $iStatColor = match($insp->status) {
-                                                    'completed' => 'success',
-                                                    'scheduled' => 'info',
-                                                    'overdue'   => 'danger',
-                                                    default     => 'secondary'
-                                                };
-                                            @endphp
-                                            <x-badge variant="{{ $iStatColor }}" size="sm">{{ ucfirst($insp->status) }}</x-badge>
-                                        </td>
                                         @if(!$isReadOnlyStaff)
                                         <td class="px-6 py-4 align-middle whitespace-nowrap text-right text-sm">
                                             <div class="flex items-center justify-end gap-1.5">
                                                 @if(!$isReadOnlyStaff)
-                                                    <button 
-                                                        type="button"
-                                                        onclick='openCreateWorkOrderFromInspection(@json($insp))'
-                                                        class="p-2 rounded-lg hover:bg-amber-50 text-amber-600 hover:text-amber-800 transition-colors"
-                                                        title="Create Maintenance from Inspection Findings"
-                                                    >
-                                                        <i class="fas fa-wrench"></i>
-                                                    </button>
+                                                    @if($insp->result === 'failed')
+                                                        <button 
+                                                            type="button"
+                                                            onclick='openCreateWorkOrderFromInspection(@json($insp))'
+                                                            class="p-2 rounded-lg hover:bg-amber-50 text-amber-600 hover:text-amber-800 transition-colors"
+                                                            title="Create Maintenance from Inspection Findings"
+                                                        >
+                                                            <i class="fas fa-wrench"></i>
+                                                        </button>
+                                                    @endif
                                                     <button 
                                                         type="button"
                                                         onclick='openEditInspectionModal(@json($insp))'
@@ -611,7 +587,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="{{ $isReadOnlyStaff ? 7 : 8 }}" class="px-6 py-12 text-center">
+                                        <td colspan="{{ $isReadOnlyStaff ? 6 : 7 }}" class="px-6 py-12 text-center">
                                             <x-empty-state icon="fas fa-clipboard-check" title="No inspection records found" description="Record inspection checklists and condition findings." />
                                         </td>
                                     </tr>
@@ -646,12 +622,18 @@
             </x-form-group>
 
             <x-form-group label="Maintenance Task Name" required>
-                <input type="text" name="maintenance_task" placeholder="e.g. Spark Plug & Oil Change" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                <select name="maintenance_task" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+                    <option value="">-- Select Maintenance User --</option>
+                    @foreach($maintenanceUsers as $mUser)
+                        <option value="{{ $mUser->name }}">{{ $mUser->name }}</option>
+                    @endforeach
+                </select>
             </x-form-group>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <x-form-group label="Interval Type" required>
                     <select name="interval_type" id="add_sched_interval_type" onchange="autoFillDays('add_sched')" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                        <option value="" selected disabled>-- Select Interval --</option>
                         <option value="Monthly">Monthly</option>
                         <option value="Quarterly">Quarterly</option>
                         <option value="Yearly">Yearly</option>
@@ -695,7 +677,12 @@
             </x-form-group>
 
             <x-form-group label="Maintenance Task" required>
-                <input type="text" name="maintenance_task" id="edit_sched_task" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                <select name="maintenance_task" id="edit_sched_task" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+                    <option value="">-- Select Maintenance User --</option>
+                    @foreach($maintenanceUsers as $mUser)
+                        <option value="{{ $mUser->name }}">{{ $mUser->name }}</option>
+                    @endforeach
+                </select>
             </x-form-group>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -785,19 +772,27 @@
             </div>
 
             <x-form-group label="Select Asset" required>
-                <select name="asset_id" id="create_maint_asset_id" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
-                    <option value="">-- Choose Asset --</option>
-                    @foreach($assets as $asset)
-                        <option value="{{ $asset->id }}">{{ $asset->code }} — {{ $asset->name }}</option>
-                    @endforeach
-                </select>
+                <input type="hidden" name="asset_id" id="create_maint_asset_id_hidden" value="" disabled>
+                <div id="create_maint_asset_locked" style="display: none;" class="w-full px-4 py-2 border border-gray-200 rounded-lg text-sm bg-gray-100 text-gray-800 font-semibold items-center justify-between cursor-not-allowed select-none">
+                    <span id="create_maint_asset_locked_text">—</span>
+                    <i class="fas fa-lock text-gray-400 text-xs" title="Locked to inspected asset"></i>
+                </div>
+                <div id="create_maint_asset_select_wrap">
+                    <select name="asset_id" id="create_maint_asset_id" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+                        <option value="">-- Choose Asset --</option>
+                        @foreach($assets as $asset)
+                            <option value="{{ $asset->id }}">{{ $asset->code }} — {{ $asset->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
             </x-form-group>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <x-form-group label="Maintenance Type" required>
                     <select name="type" id="create_maint_type" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+                        <option value="" selected disabled>-- Select Type --</option>
                         <option value="routine">Routine</option>
-                        <option value="repair" selected>Repair / Corrective</option>
+                        <option value="repair">Repair / Corrective</option>
                         <option value="preventive">Preventive</option>
                         <option value="inspection">Inspection</option>
                         <option value="overhaul">Overhaul</option>
@@ -807,8 +802,9 @@
 
                 <x-form-group label="Priority" required>
                     <select name="priority" id="create_maint_priority" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+                        <option value="" selected disabled>-- Select Priority --</option>
                         <option value="low">Low</option>
-                        <option value="medium" selected>Medium</option>
+                        <option value="medium">Medium</option>
                         <option value="high">High</option>
                         <option value="urgent">Urgent</option>
                     </select>
@@ -816,8 +812,9 @@
 
                 <x-form-group label="Status" required>
                     <select name="status" id="create_maint_status" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+                        <option value="" selected disabled>-- Select Status --</option>
                         <option value="scheduled">Scheduled</option>
-                        <option value="in_progress" selected>In Progress</option>
+                        <option value="in_progress">In Progress</option>
                         <option value="pending">Pending</option>
                         <option value="completed">Completed</option>
                     </select>
@@ -830,35 +827,16 @@
                         <label class="flex items-center gap-2.5 text-xs text-gray-700 hover:text-gray-900 cursor-pointer">
                             <input type="checkbox" name="assigned_personnel[]" value="{{ $u->id }}" class="rounded text-blue-600 focus:ring-blue-500 h-4 w-4">
                             <span class="font-medium text-gray-900">{{ $u->name }}</span>
-                            <span class="text-gray-400">({{ ucfirst($u->role) }})</span>
+                            <span class="text-gray-400">({{ ucwords(str_replace('_', ' ', $u->role)) }})</span>
                         </label>
                     @endforeach
                 </div>
                 <p class="text-[11px] text-gray-500 mt-1">Select one or more personnel assigned to perform this work.</p>
             </x-form-group>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <x-form-group label="Primary Staff Officer (Optional)">
-                    <select name="assigned_to" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white">
-                        <option value="">-- Auto-assigned from personnel --</option>
-                        @foreach($users as $u)
-                            <option value="{{ $u->id }}">{{ $u->name }} ({{ $u->role }})</option>
-                        @endforeach
-                    </select>
-                </x-form-group>
-
-                <x-form-group label="Technician / Service Shop (External / Third Party)">
-                    <input type="text" name="technician" placeholder="e.g. In-house Mechanic, AutoFix" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
-                </x-form-group>
-            </div>
-
-            <div class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-lg flex items-start gap-2.5">
-                <input type="checkbox" id="maint_confirm_immediately" name="confirm_immediately" value="1" class="rounded text-emerald-600 focus:ring-emerald-500 h-4 w-4 mt-0.5">
-                <label for="maint_confirm_immediately" class="text-xs text-emerald-900 cursor-pointer">
-                    <span class="font-semibold block">Confirm Maintenance Immediately</span>
-                    <span class="text-emerald-700">Check this box to confirm this maintenance record upon creation with your verification credentials.</span>
-                </label>
-            </div>
+            <x-form-group label="Technician / Service Shop (External / Third Party)">
+                <input type="text" name="technician" placeholder="e.g. In-house Mechanic, AutoFix" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+            </x-form-group>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <x-form-group label="Cost (PHP) (Optional)">
@@ -871,15 +849,9 @@
                 </x-form-group>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <x-form-group label="Estimated Duration">
-                    <input type="text" name="estimated_duration" placeholder="e.g. 2 hours, 3 days" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
-                </x-form-group>
-
-                <x-form-group label="Quick Parts Summary (Legacy Text)">
-                    <input type="text" name="parts_used" id="create_maint_parts_used" placeholder="e.g. Spark plug, hydraulic seals" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
-                </x-form-group>
-            </div>
+            <x-form-group label="Estimated Duration">
+                <input type="text" name="estimated_duration" placeholder="e.g. 2 hours, 3 days" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+            </x-form-group>
 
             {{-- Dynamic Parts & Materials Selection (Requirement 1 & 5) --}}
             <div class="border border-gray-200 rounded-xl p-3 bg-gray-50/70 space-y-3">
@@ -1008,7 +980,7 @@
                         <label class="flex items-center gap-2.5 text-xs text-gray-700 hover:text-gray-900 cursor-pointer">
                             <input type="checkbox" name="assigned_personnel[]" value="{{ $u->id }}" class="edit-maint-personnel-checkbox rounded text-blue-600 focus:ring-blue-500 h-4 w-4">
                             <span class="font-medium text-gray-900">{{ $u->name }}</span>
-                            <span class="text-gray-400">({{ ucfirst($u->role) }})</span>
+                            <span class="text-gray-400">({{ ucwords(str_replace('_', ' ', $u->role)) }})</span>
                         </label>
                     @endforeach
                 </div>
@@ -1141,7 +1113,7 @@
                         <label class="flex items-center gap-2.5 text-xs text-gray-700 hover:text-gray-900 cursor-pointer">
                             <input type="checkbox" name="personnel[]" value="{{ $u->id }}" class="confirm-maint-personnel-checkbox rounded text-blue-600 focus:ring-blue-500 h-4 w-4">
                             <span class="font-medium text-gray-900">{{ $u->name }}</span>
-                            <span class="text-gray-400">({{ ucfirst($u->role) }})</span>
+                            <span class="text-gray-400">({{ ucwords(str_replace('_', ' ', $u->role)) }})</span>
                         </label>
                     @endforeach
                 </div>
@@ -1182,7 +1154,7 @@
                         <label class="flex items-center gap-2.5 text-xs text-gray-700 hover:text-gray-900 cursor-pointer">
                             <input type="checkbox" name="personnel[]" value="{{ $u->id }}" class="assign-maint-personnel-checkbox rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4">
                             <span class="font-medium text-gray-900">{{ $u->name }}</span>
-                            <span class="text-gray-400">({{ ucfirst($u->role) }})</span>
+                            <span class="text-gray-400">({{ ucwords(str_replace('_', ' ', $u->role)) }})</span>
                         </label>
                     @endforeach
                 </div>
@@ -1237,7 +1209,8 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <x-form-group label="Verified Asset Physical Condition" required>
                         <select name="final_condition" id="complete_final_condition" required onchange="if(this.value === 'fair') { document.getElementById('complete_final_status').value = 'under_maintenance'; }" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-xs bg-white">
-                            <option value="good" selected>Good — Fully functional, minor normal wear</option>
+                            <option value="" selected disabled>-- Select Condition --</option>
+                            <option value="good">Good — Fully functional, minor normal wear</option>
                             <option value="excellent">Excellent — Like new / optimal operational order</option>
                             <option value="fair">Fair — Needs further maintenance</option>
                             <option value="poor">Poor — Restricted operation / partial capability</option>
@@ -1246,7 +1219,8 @@
 
                     <x-form-group label="Verified Operational Status" required>
                         <select name="final_status" id="complete_final_status" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-xs bg-white">
-                            <option value="available" selected>Available & Ready for Deployment</option>
+                            <option value="" selected disabled>-- Select Status --</option>
+                            <option value="available">Available & Ready for Deployment</option>
                             <option value="under_maintenance">Keep Under Maintenance</option>
                             <option value="out_of_service">Out of Service</option>
                             <option value="retired">Retired / Decommissioned</option>
@@ -1257,9 +1231,10 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <x-form-group label="Verified By (Inspector / Officer)">
                         <select name="verified_by" id="complete_verified_by" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-xs bg-white">
+                            <option value="" selected>-- Select Verifier --</option>
                             @foreach($users as $u)
-                                <option value="{{ $u->id }}" {{ auth()->id() === $u->id ? 'selected' : '' }}>
-                                    {{ $u->name }} ({{ ucfirst($u->role) }})
+                                <option value="{{ $u->id }}">
+                                    {{ $u->name }} ({{ ucwords(str_replace('_', ' ', $u->role)) }})
                                 </option>
                             @endforeach
                         </select>
@@ -1389,15 +1364,16 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <x-form-group label="Result" required>
                     <select name="result" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
-                        <option value="passed" selected>Passed</option>
+                        <option value="" selected disabled>-- Select Result --</option>
+                        <option value="passed">Passed</option>
                         <option value="failed">Failed</option>
-                        <option value="conditional_pass">Conditional Pass</option>
                     </select>
                 </x-form-group>
 
                 <x-form-group label="Status" required>
                     <select name="status" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
-                        <option value="completed" selected>Completed</option>
+                        <option value="" selected disabled>-- Select Status --</option>
+                        <option value="completed">Completed</option>
                         <option value="scheduled">Scheduled</option>
                         <option value="overdue">Overdue</option>
                     </select>
@@ -1431,12 +1407,12 @@
             @csrf
             @method('PUT')
 
-            <x-form-group label="Asset" required>
-                <select name="asset_id" id="edit_insp_asset_id" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
-                    @foreach($assets as $asset)
-                        <option value="{{ $asset->id }}">{{ $asset->code }} — {{ $asset->name }}</option>
-                    @endforeach
-                </select>
+            <x-form-group label="Select Asset" required>
+                <input type="hidden" name="asset_id" id="edit_insp_asset_id" value="">
+                <div class="w-full px-4 py-2 border border-gray-200 rounded-lg text-sm bg-gray-100 text-gray-800 font-semibold flex items-center justify-between cursor-not-allowed select-none">
+                    <span id="edit_insp_asset_locked_text">—</span>
+                    <i class="fas fa-lock text-gray-400 text-xs" title="Asset cannot be changed"></i>
+                </div>
             </x-form-group>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1454,7 +1430,6 @@
                     <select name="result" id="edit_insp_result" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
                         <option value="passed">Passed</option>
                         <option value="failed">Failed</option>
-                        <option value="conditional_pass">Conditional Pass</option>
                     </select>
                 </x-form-group>
 
@@ -2208,7 +2183,17 @@
                 form.action = '/maintenance-schedules/' + schedule.id;
 
                 document.getElementById('edit_sched_asset_id').value = schedule.asset_id;
-                document.getElementById('edit_sched_task').value = schedule.maintenance_task || '';
+                const editTaskEl = document.getElementById('edit_sched_task');
+                if (editTaskEl) {
+                    const taskVal = schedule.maintenance_task || '';
+                    if (taskVal && !Array.from(editTaskEl.options).some(opt => opt.value === taskVal)) {
+                        const opt = document.createElement('option');
+                        opt.value = taskVal;
+                        opt.textContent = taskVal;
+                        editTaskEl.appendChild(opt);
+                    }
+                    editTaskEl.value = taskVal;
+                }
                 document.getElementById('edit_sched_interval_type').value = schedule.interval_type || 'Monthly';
                 document.getElementById('edit_sched_interval_days').value = schedule.interval_days || 30;
 
@@ -2237,6 +2222,27 @@
             // Maintenance Logs & Work Orders
             function openCreateMaintenanceModal() {
                 document.getElementById('create_maint_inspection_id').value = '';
+                const assetSelect = document.getElementById('create_maint_asset_id');
+                const selectWrap = document.getElementById('create_maint_asset_select_wrap');
+                const hiddenAsset = document.getElementById('create_maint_asset_id_hidden');
+                const lockedBox = document.getElementById('create_maint_asset_locked');
+                const lockedText = document.getElementById('create_maint_asset_locked_text');
+                if (selectWrap) selectWrap.style.display = 'block';
+                if (assetSelect) {
+                    assetSelect.disabled = false;
+                    assetSelect.value = '';
+                    assetSelect.style.display = 'block';
+                    assetSelect.classList.remove('hidden');
+                }
+                if (lockedBox) {
+                    lockedBox.style.display = 'none';
+                    lockedBox.classList.add('hidden');
+                }
+                if (lockedText) lockedText.textContent = '—';
+                if (hiddenAsset) {
+                    hiddenAsset.disabled = true;
+                    hiddenAsset.value = '';
+                }
                 const alertEl = document.getElementById('create_maint_inspection_alert');
                 if (alertEl) alertEl.classList.add('hidden');
                 partsState.create = [];
@@ -2247,7 +2253,30 @@
             // Create Work Order from Inspection Findings (Requirement 7)
             function openCreateWorkOrderFromInspection(insp) {
                 const assetSelect = document.getElementById('create_maint_asset_id');
-                if (assetSelect) assetSelect.value = insp.asset_id;
+                const selectWrap = document.getElementById('create_maint_asset_select_wrap');
+                const hiddenAsset = document.getElementById('create_maint_asset_id_hidden');
+                const lockedBox = document.getElementById('create_maint_asset_locked');
+                const lockedText = document.getElementById('create_maint_asset_locked_text');
+                let assetLabel = insp.asset ? `${insp.asset.code} — ${insp.asset.name}` : '';
+                if (assetSelect) {
+                    assetSelect.value = insp.asset_id;
+                    if (!assetLabel && assetSelect.selectedIndex >= 0) {
+                        assetLabel = assetSelect.options[assetSelect.selectedIndex].text;
+                    }
+                    assetSelect.disabled = true;
+                    assetSelect.style.display = 'none';
+                    assetSelect.classList.add('hidden');
+                }
+                if (selectWrap) selectWrap.style.display = 'none';
+                if (lockedText) lockedText.textContent = assetLabel || 'Selected Asset';
+                if (lockedBox) {
+                    lockedBox.style.display = 'flex';
+                    lockedBox.classList.remove('hidden');
+                }
+                if (hiddenAsset) {
+                    hiddenAsset.disabled = false;
+                    hiddenAsset.value = insp.asset_id;
+                }
 
                 const inspInput = document.getElementById('create_maint_inspection_id');
                 if (inspInput) inspInput.value = insp.id;
@@ -2398,6 +2427,10 @@
                 form.action = '/inspection/' + insp.id;
 
                 document.getElementById('edit_insp_asset_id').value = insp.asset_id;
+                const lockedInspText = document.getElementById('edit_insp_asset_locked_text');
+                if (lockedInspText) {
+                    lockedInspText.textContent = insp.asset ? `${insp.asset.code} — ${insp.asset.name}` : ('Asset #' + insp.asset_id);
+                }
                 document.getElementById('edit_insp_inspector').value = insp.inspector || '';
 
                 let iDate = insp.inspection_date || '';
