@@ -617,6 +617,11 @@ class MaintenanceController extends Controller
         DB::transaction(function () use ($maintenance, $validated, $request) {
             $finalCondition = $validated['final_condition'] ?? 'good';
             $finalStatus = $validated['final_status'] ?? AssetLifecycleService::STATUS_AVAILABLE;
+            if ($finalCondition === 'poor' && $finalStatus === AssetLifecycleService::STATUS_AVAILABLE) {
+                $finalStatus = AssetLifecycleService::STATUS_OUT_OF_SERVICE;
+            } elseif ($finalCondition === 'fair' && $finalStatus === AssetLifecycleService::STATUS_AVAILABLE) {
+                $finalStatus = AssetLifecycleService::STATUS_UNDER_MAINTENANCE;
+            }
             $verifiedBy = !empty($validated['verified_by']) ? $validated['verified_by'] : auth()->id();
             $verificationNotes = $validated['verification_notes'] ?? null;
 

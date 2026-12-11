@@ -35,7 +35,7 @@ class AssetController extends Controller
 
         if (!empty($activeDeployedAssetIds)) {
             Asset::whereIn('id', $activeDeployedAssetIds)
-                ->where('condition', '!=', 'poor')
+                ->whereNotIn('condition', ['fair', 'poor'])
                 ->whereNotIn('status', ['deployed', 'lost', 'retired'])
                 ->update(['status' => 'deployed']);
         }
@@ -44,6 +44,11 @@ class AssetController extends Controller
         Asset::where('condition', 'poor')
             ->whereIn('status', ['available', 'deployed'])
             ->update(['status' => 'out_of_service']);
+
+        // Fair condition assets can never be Available or Deployed in Field
+        Asset::where('condition', 'fair')
+            ->whereIn('status', ['available', 'deployed'])
+            ->update(['status' => 'under_maintenance']);
 
         // Release any asset stuck in 'deployed' status when it has no active deployment
         $staleDeployedQuery = Asset::where('status', 'deployed');
@@ -67,7 +72,7 @@ class AssetController extends Controller
         // Enterprise KPI metrics
         $metrics = [
             'total_assets'              => Asset::count(),
-            'available_assets'          => Asset::where('status', 'available')->count(),
+            'available_assets'          => Asset::where('status', 'available')->whereNotIn('condition', ['fair', 'poor'])->count(),
             'deployed_assets'           => Asset::where('status', 'deployed')->count(),
             'under_maintenance_assets'  => Asset::where('status', 'under_maintenance')->count(),
             'out_of_service_assets'     => Asset::where('status', 'out_of_service')->count(),
@@ -127,7 +132,7 @@ class AssetController extends Controller
         ])->withCount([
             'assets',
             'assets as available_assets_count' => function ($q) {
-                $q->where('status', 'available');
+                $q->where('status', 'available')->whereNotIn('condition', ['fair', 'poor']);
             }
         ]);
         if ($request->filled('search') && $activeTab === 'categories') {
@@ -152,7 +157,7 @@ class AssetController extends Controller
         ])->withCount([
             'assets',
             'assets as available_assets_count' => function ($q) {
-                $q->where('status', 'available');
+                $q->where('status', 'available')->whereNotIn('condition', ['fair', 'poor']);
             }
         ]);
         if ($request->filled('search') && $activeTab === 'types') {
@@ -268,6 +273,8 @@ class AssetController extends Controller
         ];
         if ($validated['condition'] === 'poor' && !in_array($validated['status'], ['lost', 'retired'], true)) {
             $validated['status'] = 'out_of_service';
+        } elseif ($validated['condition'] === 'fair' && !in_array($validated['status'], ['lost', 'retired', 'out_of_service'], true)) {
+            $validated['status'] = 'under_maintenance';
         } elseif (!in_array($validated['status'], ['deployed', 'lost', 'retired'], true) && isset($conditionStatusMap[$validated['condition']])) {
             $validated['status'] = $conditionStatusMap[$validated['condition']];
         }
@@ -470,6 +477,8 @@ class AssetController extends Controller
         ];
         if ($validated['condition'] === 'poor' && !in_array($validated['status'], ['lost', 'retired'], true)) {
             $validated['status'] = 'out_of_service';
+        } elseif ($validated['condition'] === 'fair' && !in_array($validated['status'], ['lost', 'retired', 'out_of_service'], true)) {
+            $validated['status'] = 'under_maintenance';
         } elseif (!in_array($validated['status'], ['deployed', 'lost', 'retired'], true) && isset($conditionStatusMap[$validated['condition']])) {
             $validated['status'] = $conditionStatusMap[$validated['condition']];
         }

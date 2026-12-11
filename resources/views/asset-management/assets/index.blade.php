@@ -1288,7 +1288,7 @@
                 const totalCount = category.assets_count !== undefined ? category.assets_count : assets.length;
                 const availableCount = category.available_assets_count !== undefined 
                     ? category.available_assets_count 
-                    : assets.filter(a => a.status === 'available').length;
+                    : assets.filter(a => a.status === 'available' && !['fair', 'poor'].includes(a.condition)).length;
 
                 document.getElementById('modal_category_total').textContent = totalCount;
                 document.getElementById('modal_category_available').textContent = availableCount;
@@ -1379,7 +1379,7 @@
                 const totalCount = type.assets_count !== undefined ? type.assets_count : assets.length;
                 const availableCount = type.available_assets_count !== undefined 
                     ? type.available_assets_count 
-                    : assets.filter(a => a.status === 'available').length;
+                    : assets.filter(a => a.status === 'available' && !['fair', 'poor'].includes(a.condition)).length;
 
                 document.getElementById('modal_type_total').textContent = totalCount;
                 document.getElementById('modal_type_available').textContent = availableCount;

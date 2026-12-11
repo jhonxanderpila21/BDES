@@ -24,7 +24,7 @@ class DashboardController extends Controller
         $stats = [
             'total_assets'       => Asset::count(),
             'total_value'        => Asset::sum('acquisition_cost') ?? 0,
-            'available'          => Asset::where('status', 'available')->count(),
+            'available'          => Asset::where('status', 'available')->whereNotIn('condition', ['fair', 'poor'])->count(),
             'deployed'           => Asset::where('status', 'deployed')->count(),
             'under_maintenance'  => Asset::where('status', 'under_maintenance')->count(),
             'out_of_service'     => Asset::where('status', 'out_of_service')->count(),
