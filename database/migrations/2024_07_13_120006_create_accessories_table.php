@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->foreignId('asset_type_id')->nullable()->constrained('asset_types')->onDelete('set null');
-            $table->foreignId('supplier_id')->nullable()->constrained('suppliers')->onDelete('set null');
+            $table->unsignedBigInteger('supplier_id')->nullable();
             $table->integer('quantity_in_stock')->default(0);
             $table->decimal('unit_cost', 10, 2)->nullable();
             $table->enum('status', ['in_stock', 'low_stock', 'out_of_stock'])->default('in_stock');
