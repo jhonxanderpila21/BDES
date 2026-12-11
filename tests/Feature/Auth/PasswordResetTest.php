@@ -29,7 +29,7 @@ class PasswordResetTest extends TestCase
 
         $response->assertSessionHas('status');
         $this->assertDatabaseHas('password_reset_tokens', [
-            'email' => '+639171234567',
+            'phone_number' => '+639171234567',
         ]);
     }
 
@@ -54,7 +54,7 @@ class PasswordResetTest extends TestCase
 
         $plainToken = 'test-reset-token-123456';
         DB::table('password_reset_tokens')->updateOrInsert(
-            ['email' => '+639171234567'],
+            ['phone_number' => '+639171234567'],
             [
                 'token'      => Hash::make($plainToken),
                 'created_at' => now(),

@@ -60,7 +60,7 @@ class PasswordResetLinkController extends Controller
         $plainToken = Str::random(64);
 
         DB::table('password_reset_tokens')->updateOrInsert(
-            ['email' => $user->phone_number],
+            ['phone_number' => $user->phone_number],
             [
                 'token'      => Hash::make($plainToken),
                 'created_at' => now(),

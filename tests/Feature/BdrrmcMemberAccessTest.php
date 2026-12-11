@@ -165,9 +165,9 @@ class BdrrmcMemberAccessTest extends TestCase
     public function test_member_cannot_escalate_role_via_profile_update(): void
     {
         $response = $this->actingAs($this->member)->patch(route('profile.update'), [
-            'name'  => 'Member Attempt',
-            'email' => $this->member->email,
-            'role'  => 'administrator',
+            'name'     => 'Member Attempt',
+            'username' => $this->member->username,
+            'role'     => 'administrator',
         ]);
 
         $response->assertRedirect(route('profile.edit'));
@@ -245,9 +245,9 @@ class BdrrmcMemberAccessTest extends TestCase
     {
         $viewer = User::factory()->create([
             'name'      => 'Staff Viewer',
-            'username'  => 'staff_viewer',
-            'email'     => 'staff_viewer@bdes.gov',
-            'role'      => 'viewer',
+            'username'     => 'staff_viewer',
+            'phone_number' => '+639179990001',
+            'role'         => 'viewer',
             'is_active' => true,
         ]);
 

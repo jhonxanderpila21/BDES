@@ -6,7 +6,6 @@ use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetCategoryController;
 use App\Http\Controllers\AssetTypeController;
 use App\Http\Controllers\LocationController;
-use App\Http\Controllers\AccessoryController;
 use App\Http\Controllers\DeploymentController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\ReturnController;
@@ -70,7 +69,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/documents/{document}/download', [AssetDocumentController::class, 'download'])->name('assets.documents.download');
     Route::delete('/documents/{document}', [AssetDocumentController::class, 'destroy'])->name('assets.documents.destroy');
     Route::resource('assets', AssetController::class);
-    Route::resource('accessories', AccessoryController::class);
     Route::resource('attachments', AttachmentController::class);
     Route::resource('operational-requirements', OperationalRequirementController::class);
     Route::post('/operational-requirements/{operationalRequirement}/refill', [OperationalRequirementController::class, 'refill'])->name('operational-requirements.refill');

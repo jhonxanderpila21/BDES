@@ -204,7 +204,7 @@
                                 @if($report->assignedPersonnel->isNotEmpty())
                                     <div class="flex flex-wrap items-center gap-1">
                                         @foreach($report->assignedPersonnel as $person)
-                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200" title="{{ $person->email }}">
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200" title="{{ $person->phone_number ?? $person->username }}">
                                                 <i class="fas fa-user-circle text-[10px] text-blue-500"></i>
                                                 {{ $person->name }}
                                             </span>

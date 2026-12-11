@@ -8,7 +8,6 @@
     $statusMap = [
         'profile-updated'          => 'Your profile information has been updated.',
         'password-updated'         => 'Your password has been updated successfully.',
-        'verification-link-sent'   => 'A new verification link has been sent to your email address.',
         'account-deleted'          => 'The account has been deactivated and archived.',
     ];
     $status = session('status');

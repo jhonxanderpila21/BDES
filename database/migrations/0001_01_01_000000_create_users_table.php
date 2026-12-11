@@ -14,16 +14,26 @@ return new class extends Migration
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('email')->unique();
-            $table->timestamp('email_verified_at')->nullable();
+            $table->string('first_name')->nullable();
+            $table->string('middle_name')->nullable();
+            $table->string('last_name')->nullable();
+            $table->string('suffix')->nullable();
+            $table->string('username')->nullable()->unique();
+            $table->string('phone_number')->nullable()->unique();
+            $table->timestamp('phone_verified_at')->nullable();
             $table->string('password');
-            $table->enum('role', ['admin', 'staff'])->default('staff');
+            $table->boolean('must_change_password')->default(false);
+            $table->string('role')->default('viewer');
+            $table->boolean('is_active')->default(true);
             $table->rememberToken();
             $table->timestamps();
+            $table->softDeletes();
+            $table->unsignedBigInteger('deleted_by')->nullable()->index();
+            $table->text('deletion_reason')->nullable();
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
-            $table->string('email')->primary();
+            $table->string('phone_number')->primary();
             $table->string('token');
             $table->timestamp('created_at')->nullable();
         });

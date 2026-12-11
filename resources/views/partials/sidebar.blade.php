@@ -48,7 +48,6 @@
         || $isActive('asset-types.*') 
         || $isActive('attachments.*') 
         || $isActive('asset-accessories.*') 
-        || $isActive('accessories.*') 
         || $isActive('operational-requirements.*') 
         || $isActive('asset-needs.*');
 

@@ -317,13 +317,6 @@ class AttachmentReadOnlyStaffTest extends TestCase
             'amount' => 10,
         ])->assertForbidden();
 
-        // 10. Direct GET /accessories/create, POST /accessories, etc. -> 403
-        $this->actingAs($this->staff)->get(route('accessories.create'))->assertForbidden();
-        $this->actingAs($this->staff)->post(route('accessories.store'), [
-            'name'              => 'Unauthorized Accessory',
-            'quantity_in_stock' => 1,
-        ])->assertForbidden();
-
         // Confirm database was NOT modified
         $this->assertDatabaseHas('attachments', [
             'id'        => $this->attachment->id,

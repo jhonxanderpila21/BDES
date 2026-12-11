@@ -514,7 +514,7 @@ class ArchiveService
             'record_name'         => static::formatRecordName($conf, $record),
             'deletion_reason'     => $record->deletion_reason ?? 'Archived via system management interface.',
             'deleted_by_name'     => $record->deletedByUser?->name ?? 'System / Administrator',
-            'deleted_by_email'    => $record->deletedByUser?->email ?? null,
+            'deleted_by_phone'    => $record->deletedByUser?->phone_number ?? null,
             'deleted_at'          => $record->deleted_at ? Carbon::parse($record->deleted_at)->format('M d, Y h:i A') : 'N/A',
             'deleted_at_relative' => $record->deleted_at ? Carbon::parse($record->deleted_at)->diffForHumans() : 'N/A',
             'created_at'          => $record->created_at ? Carbon::parse($record->created_at)->format('M d, Y h:i A') : 'N/A',

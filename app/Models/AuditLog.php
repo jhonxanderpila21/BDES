@@ -26,7 +26,6 @@ class AuditLog extends Model
         ReportedAsset::class,
         ReportedAssetStatusHistory::class,
         Attachment::class,
-        Accessory::class,
         AssetAccessory::class,
         OperationalRequirement::class,
         OperationalRequirementRestock::class,

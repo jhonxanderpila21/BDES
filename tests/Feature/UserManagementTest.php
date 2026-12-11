@@ -20,19 +20,19 @@ class UserManagementTest extends TestCase
         parent::setUp();
 
         $this->admin = User::factory()->create([
-            'name'      => 'System Administrator',
-            'username'  => 'admin',
-            'email'     => 'admin@bdes.gov',
-            'role'      => 'administrator',
-            'is_active' => true,
+            'name'         => 'System Administrator',
+            'username'     => 'admin',
+            'phone_number' => '+639170000001',
+            'role'         => 'administrator',
+            'is_active'    => true,
         ]);
 
         $this->member = User::factory()->create([
-            'name'      => 'Inventory Officer',
-            'username'  => 'inventory_officer',
-            'email'     => 'inventory@bdes.gov',
-            'role'      => 'inventory_officer',
-            'is_active' => true,
+            'name'         => 'Inventory Officer',
+            'username'     => 'inventory_officer',
+            'phone_number' => '+639170000002',
+            'role'         => 'inventory_officer',
+            'is_active'    => true,
         ]);
     }
 
@@ -53,11 +53,11 @@ class UserManagementTest extends TestCase
     public function test_admin_can_create_new_user_with_standard_modal_fields(): void
     {
         $userData = [
-            'first_name' => 'Juan',
-            'last_name'  => 'Dela Cruz',
-            'username'   => 'jdelacruz',
-            'email'      => 'jdelacruz@bdes.gov',
-            'role'       => 'inventory_officer',
+            'first_name'   => 'Juan',
+            'last_name'    => 'Dela Cruz',
+            'username'     => 'jdelacruz',
+            'phone_number' => '09171234001',
+            'role'         => 'inventory_officer',
         ];
 
         $response = $this->actingAs($this->admin)->post(route('users.store'), $userData);
@@ -66,12 +66,12 @@ class UserManagementTest extends TestCase
         $response->assertSessionHas('success');
 
         $this->assertDatabaseHas('users', [
-            'first_name' => 'Juan',
-            'last_name'  => 'Dela Cruz',
-            'username'   => 'jdelacruz',
-            'email'      => 'jdelacruz@bdes.gov',
-            'role'       => 'inventory_officer',
-            'is_active'  => true,
+            'first_name'   => 'Juan',
+            'last_name'    => 'Dela Cruz',
+            'username'     => 'jdelacruz',
+            'phone_number' => '+639171234001',
+            'role'         => 'inventory_officer',
+            'is_active'    => true,
         ]);
 
         $created = User::where('username', 'jdelacruz')->first();
@@ -82,17 +82,17 @@ class UserManagementTest extends TestCase
     public function test_user_creation_with_first_name_and_last_name_fallback(): void
     {
         $userData = [
-            'first_name' => 'Maria',
-            'last_name'  => 'Santos',
-            'username'   => 'msantos',
-            'email'      => 'msantos@bdes.gov',
-            'role'       => 'maintenance_officer',
+            'first_name'   => 'Maria',
+            'last_name'    => 'Santos',
+            'username'     => 'msantos',
+            'phone_number' => '09171234002',
+            'role'         => 'maintenance_officer',
         ];
 
         $response = $this->actingAs($this->admin)->post(route('users.store'), $userData);
 
         $response->assertRedirect(route('users.index'));
-        $user = User::where('email', 'msantos@bdes.gov')->first();
+        $user = User::where('phone_number', '+639171234002')->first();
         $this->assertNotNull($user);
         $this->assertEquals('Maria Santos', $user->name);
         $this->assertEquals('msantos', $user->username);
@@ -106,9 +106,9 @@ class UserManagementTest extends TestCase
             '_form'      => 'add_user',
             'first_name' => '',
             'last_name'  => '',
-            'username'   => '',
-            'email'      => '',
-            'role'       => '',
+            'username'     => '',
+            'phone_number' => '',
+            'role'         => '',
         ]);
 
         $response->assertSessionHasErrors(['first_name', 'last_name', 'username', 'phone_number', 'role']);
@@ -117,26 +117,27 @@ class UserManagementTest extends TestCase
     public function test_admin_can_update_user(): void
     {
         $target = User::factory()->create([
-            'name'     => 'Old Name',
-            'username' => 'olduser',
-            'email'    => 'olduser@bdes.gov',
-            'role'     => 'viewer',
+            'name'         => 'Old Name',
+            'username'     => 'olduser',
+            'phone_number' => '+639171234003',
+            'role'         => 'viewer',
         ]);
 
         $response = $this->actingAs($this->admin)->put(route('users.update', $target), [
-            'name'     => 'Updated Name',
-            'username' => 'updateduser',
-            'email'    => 'updateduser@bdes.gov',
-            'role'     => 'inventory_officer',
+            'first_name'   => 'Updated',
+            'last_name'    => 'Name',
+            'username'     => 'updateduser',
+            'phone_number' => '09171234004',
+            'role'         => 'inventory_officer',
         ]);
 
         $response->assertRedirect(route('users.index'));
         $this->assertDatabaseHas('users', [
-            'id'       => $target->id,
-            'name'     => 'Updated Name',
-            'username' => 'updateduser',
-            'email'    => 'updateduser@bdes.gov',
-            'role'     => 'inventory_officer',
+            'id'           => $target->id,
+            'name'         => 'Updated Name',
+            'username'     => 'updateduser',
+            'phone_number' => '+639171234004',
+            'role'         => 'inventory_officer',
         ]);
     }
 
@@ -175,7 +176,7 @@ class UserManagementTest extends TestCase
         $response = $this->actingAs($this->member)->post(route('users.store'), [
             'name'                  => 'Hacker',
             'username'              => 'hacker',
-            'email'                 => 'hacker@bdes.gov',
+            'phone_number'          => '09179999999',
             'role'                  => 'administrator',
             'password'              => 'password123',
             'password_confirmation' => 'password123',
@@ -267,76 +268,78 @@ class UserManagementTest extends TestCase
         $response->assertSeeText('Role Permissions & Authority Matrix');
     }
 
-    public function test_user_creation_auto_generates_email_and_username_when_omitted(): void
+    public function test_user_creation_auto_generates_username_when_omitted(): void
     {
         $userData = [
-            'first_name' => 'Ramon',
-            'last_name'  => 'Magsaysay',
-            'role'       => 'viewer',
+            'first_name'   => 'Ramon',
+            'last_name'    => 'Magsaysay',
+            'phone_number' => '09171234005',
+            'role'         => 'viewer',
         ];
 
         $response = $this->actingAs($this->admin)->post(route('users.store'), $userData);
 
         $response->assertRedirect(route('users.index'));
         $this->assertDatabaseHas('users', [
-            'first_name' => 'Ramon',
-            'last_name'  => 'Magsaysay',
-            'username'   => 'magsaysayramon',
-            'email'      => 'magsaysay.ramon@bdes.gov',
-            'role'       => 'viewer',
+            'first_name'   => 'Ramon',
+            'last_name'    => 'Magsaysay',
+            'username'     => 'magsaysayramon',
+            'phone_number' => '+639171234005',
+            'role'         => 'viewer',
         ]);
     }
 
-    public function test_user_creation_auto_resolves_conflict_when_same_username_or_email_already_exists(): void
+    public function test_user_creation_auto_resolves_conflict_when_same_username_already_exists(): void
     {
         // First user
         $user1 = [
-            'first_name' => 'Jose',
-            'last_name'  => 'Rizal',
-            'username'   => 'rizaljose',
-            'email'      => 'rizal.jose@bdes.gov',
-            'role'       => 'viewer',
+            'first_name'   => 'Jose',
+            'last_name'    => 'Rizal',
+            'username'     => 'rizaljose',
+            'phone_number' => '09171234006',
+            'role'         => 'viewer',
         ];
         $this->actingAs($this->admin)->post(route('users.store'), $user1)->assertRedirect(route('users.index'));
 
-        // Second user with same name / username / email
+        // Second user with same name / username
         $user2 = [
-            'first_name' => 'Jose',
-            'last_name'  => 'Rizal',
-            'username'   => 'rizaljose',
-            'email'      => 'rizal.jose@bdes.gov',
-            'role'       => 'viewer',
+            'first_name'   => 'Jose',
+            'last_name'    => 'Rizal',
+            'username'     => 'rizaljose',
+            'phone_number' => '09171234007',
+            'role'         => 'viewer',
         ];
         $this->actingAs($this->admin)->post(route('users.store'), $user2)->assertRedirect(route('users.index'));
 
         $this->assertDatabaseHas('users', [
-            'username' => 'rizaljose',
-            'email'    => 'rizal.jose@bdes.gov',
+            'username'     => 'rizaljose',
+            'phone_number' => '+639171234006',
         ]);
         $this->assertDatabaseHas('users', [
-            'username' => 'rizaljose2',
-            'email'    => 'rizal.jose2@bdes.gov',
+            'username'     => 'rizaljose2',
+            'phone_number' => '+639171234007',
         ]);
 
-        // Third user with same name (omitted username & email)
+        // Third user with same name (omitted username)
         $user3 = [
-            'first_name' => 'Jose',
-            'last_name'  => 'Rizal',
-            'role'       => 'viewer',
+            'first_name'   => 'Jose',
+            'last_name'    => 'Rizal',
+            'phone_number' => '09171234008',
+            'role'         => 'viewer',
         ];
         $this->actingAs($this->admin)->post(route('users.store'), $user3)->assertRedirect(route('users.index'));
 
         $this->assertDatabaseHas('users', [
-            'username' => 'rizaljose3',
-            'email'    => 'rizal.jose3@bdes.gov',
+            'username'     => 'rizaljose3',
+            'phone_number' => '+639171234008',
         ]);
     }
 
     public function test_suggest_credentials_endpoint_returns_unique_credentials(): void
     {
         User::factory()->create([
-            'username' => 'guiandres',
-            'email'    => 'gui.andres@bdes.gov',
+            'username'     => 'guiandres',
+            'phone_number' => '+639171234009',
         ]);
 
         $response = $this->actingAs($this->admin)->get(route('users.suggest-credentials', [
@@ -347,7 +350,6 @@ class UserManagementTest extends TestCase
         $response->assertOk();
         $response->assertJson([
             'username'     => 'guiandres2',
-            'email'        => 'gui.andres2@bdes.gov',
             'has_conflict' => true,
         ]);
     }

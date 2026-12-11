@@ -473,11 +473,10 @@ class ArchivedRecordsSeeder extends Seeder
                 'last_name'         => 'Mendoza',
                 'username'          => '09171000099',
                 'phone_number'      => '+639171000099',
-                'email'             => 'cmendoza_trainee@bdes.gov',
                 'role'              => 'viewer',
                 'password'          => Hash::make('password'),
                 'is_active'         => false,
-                'email_verified_at' => Carbon::now()->subDays(90),
+                'phone_verified_at' => Carbon::now()->subDays(90),
                 'deleted_by'        => $admin->id,
                 'deleted_at'        => Carbon::now()->subDays(45),
                 'deletion_reason'   => '3-month emergency volunteer internship contract concluded. User account deactivated and archived per security protocol.',
@@ -485,18 +484,17 @@ class ArchivedRecordsSeeder extends Seeder
         ];
 
         foreach ($archivedUsers as $item) {
-            $user = User::withTrashed()->firstOrNew(['email' => $item['email']]);
+            $user = User::withTrashed()->firstOrNew(['phone_number' => $item['phone_number']]);
             $user->fill([
                 'name'              => $item['name'],
                 'first_name'        => $item['first_name'],
                 'last_name'         => $item['last_name'],
                 'username'          => $item['username'],
                 'phone_number'      => $item['phone_number'],
-                'email'             => $item['email'],
                 'role'              => $item['role'],
                 'password'          => $item['password'],
                 'is_active'         => $item['is_active'],
-                'email_verified_at' => $item['email_verified_at'],
+                'phone_verified_at' => $item['phone_verified_at'],
             ]);
             $user->saveQuietly();
             $this->applyArchiveMetadata($user, $item['deleted_by'], $item['deletion_reason'], $item['deleted_at'], $item['username']);

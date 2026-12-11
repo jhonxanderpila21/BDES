@@ -55,8 +55,7 @@ class UserController extends Controller
                   ->orWhere('first_name', 'like', "%{$search}%")
                   ->orWhere('last_name', 'like', "%{$search}%")
                   ->orWhere('username', 'like', "%{$search}%")
-                  ->orWhere('phone_number', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+                  ->orWhere('phone_number', 'like', "%{$search}%");
             });
         }
 
@@ -164,7 +163,6 @@ class UserController extends Controller
             'suffix'       => ['nullable', 'string', 'max:20'],
             'username'     => ['required', 'string', 'max:255', 'alpha_dash', 'unique:users,username'],
             'phone_number' => ['required', 'string', 'regex:/^\+639\d{9}$/', 'unique:users,phone_number'],
-            'email'        => ['nullable', 'string', 'email', 'max:255', 'unique:users,email'],
             'role'         => ['required', Rule::in(self::ROLES)],
         ], [
             'first_name.regex'    => 'The First Name may only contain letters, spaces, hyphens, and apostrophes.',
@@ -183,7 +181,6 @@ class UserController extends Controller
                 'username'             => $validated['username'],
                 'phone_number'         => $validated['phone_number'],
                 'phone_verified_at'    => null,
-                'email'                => $validated['email'] ?? null,
                 'password'             => Hash::make(User::DEFAULT_TEMP_PASSWORD),
                 'must_change_password' => true,
                 'role'                 => $validated['role'],
@@ -232,11 +229,6 @@ class UserController extends Controller
         } else {
             $input['phone_number'] = null;
         }
-        if (isset($input['email']) && trim((string) $input['email']) !== '') {
-            $input['email'] = strtolower(trim((string) $input['email']));
-        } else {
-            $input['email'] = $user->email;
-        }
         $request->merge($input);
 
         $nameRegex = '/^[a-zA-Z\s\-\'\.Ã±Ã‘Ã¡Ã©Ã­Ã³ÃºÃÃ‰ÃÃ“Ãš]+$/u';
@@ -248,7 +240,6 @@ class UserController extends Controller
             'suffix'       => ['nullable', 'string', 'max:20'],
             'username'     => ['required', 'string', 'max:255', 'alpha_dash', Rule::unique('users')->ignore($user->id)],
             'phone_number' => ['nullable', 'string', 'regex:/^\+639\d{9}$/', Rule::unique('users', 'phone_number')->ignore($user->id)],
-            'email'        => ['nullable', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'password'     => ['nullable', 'string', 'min:8', 'confirmed'],
             'role'         => ['required', Rule::in(self::ROLES)],
         ], [
@@ -282,7 +273,6 @@ class UserController extends Controller
             'suffix'       => $validated['suffix'] ?? null,
             'username'     => $validated['username'],
             'phone_number' => $validated['phone_number'] ?? null,
-            'email'        => $validated['email'] ?? $user->email,
             'role'         => $validated['role'],
         ];
 
@@ -394,7 +384,6 @@ class UserController extends Controller
         if (trim($firstName) === '' || trim($lastName) === '') {
             return response()->json([
                 'username'     => '',
-                'email'        => '',
                 'has_conflict' => false,
             ]);
         }
@@ -404,7 +393,6 @@ class UserController extends Controller
 
         return response()->json([
             'username'     => $uniqueUser,
-            'email'        => '',
             'has_conflict' => ($uniqueUser !== $baseUser),
         ]);
     }

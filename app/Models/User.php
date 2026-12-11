@@ -26,7 +26,6 @@ class User extends Authenticatable
         'last_name',
         'suffix',
         'username',
-        'email',
         'phone_number',
         'phone_verified_at',
         'password',
@@ -79,7 +78,6 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at'    => 'datetime',
             'phone_verified_at'    => 'datetime',
             'password'             => 'hashed',
             'must_change_password' => 'boolean',

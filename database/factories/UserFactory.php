@@ -31,8 +31,8 @@ class UserFactory extends Factory
             'last_name' => $lastName,
             'name' => "{$firstName} {$lastName}",
             'username' => fake()->unique()->userName(),
-            'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
+            'phone_number' => '+639' . fake()->unique()->numerify('#########'),
+            'phone_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'role' => 'viewer',
             'is_active' => true,
@@ -41,12 +41,12 @@ class UserFactory extends Factory
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * Indicate that the model's phone number should be unverified.
      */
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+            'phone_verified_at' => null,
         ]);
     }
 }

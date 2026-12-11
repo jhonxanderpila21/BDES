@@ -14,27 +14,13 @@ class AssetCategorySeeder extends Seeder
     public function run(): void
     {
         $categories = [
-            [/* 
+            [
                 'name' => 'Emergency Equipment',
                 'description' => 'Firefighting hoses, nozzles, couplings, fire extinguishers, and emergency power equipment.',
                 'status' => 'active',
                 'created_at' => now(),
                 'updated_at' => now(),
-             */],
-            [/* 
-                'name' => 'Emergency Equipment',
-                'description' => 'Firefighting hoses, nozzles, couplings, fire extinguishers, and emergency power equipment.',
-                'status' => 'active',
-                'created_at' => now(),
-                'updated_at' => now(),
-             */],
-            [/* 
-                'name' => 'Emergency Equipment',
-                'description' => 'Firefighting hoses, nozzles, couplings, fire extinguishers, and emergency power equipment.',
-                'status' => 'active',
-                'created_at' => now(),
-                'updated_at' => now(),
-             */],
+            ],
             [
                 'name' => 'Medical Supplies',
                 'description' => 'First aid kits, stretchers, defibrillators, and emergency medical tools.',

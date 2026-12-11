@@ -46,7 +46,7 @@ class AssetHistoryController extends Controller
                   ->orWhere('auditable_type', 'like', "%{$search}%")
                   ->orWhereHas('user', function ($uQ) use ($search) {
                       $uQ->where('name', 'like', "%{$search}%")
-                         ->orWhere('email', 'like', "%{$search}%");
+                         ->orWhere('phone_number', 'like', "%{$search}%");
                   });
             });
         }

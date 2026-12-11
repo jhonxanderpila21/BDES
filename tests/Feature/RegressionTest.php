@@ -182,12 +182,12 @@ class RegressionTest extends TestCase
      */
     public function test_user_email_auto_generation_with_collision_handling(): void
     {
-        // Existing user: cruz.juan@bdes.gov
+        // Existing user: cruzjuan
         User::factory()->create([
-            'first_name' => 'Juan',
-            'last_name' => 'Cruz',
-            'username' => 'cruzjuan',
-            'email' => 'cruz.juan@bdes.gov',
+            'first_name'   => 'Juan',
+            'last_name'    => 'Cruz',
+            'username'     => 'cruzjuan',
+            'phone_number' => '+639171110001',
         ]);
 
         $suggestRes = $this->actingAs($this->admin)->get(route('users.suggest-credentials', [
@@ -198,20 +198,21 @@ class RegressionTest extends TestCase
         $suggestRes->assertOk();
         $data = $suggestRes->json();
         $this->assertEquals('cruzjuan2', $data['username']);
-        $this->assertEquals('cruz.juan2@bdes.gov', $data['email']);
         $this->assertTrue($data['has_conflict']);
 
-        // Create new user with duplicate name and verify it auto-increments cleanly
+        // Create new user with duplicate name and verify it works cleanly with phone_number
         $createRes = $this->actingAs($this->admin)->post(route('users.store'), [
-            'first_name' => 'Juan',
-            'last_name' => 'Cruz',
-            'role' => 'viewer',
+            'first_name'   => 'Juan',
+            'last_name'    => 'Cruz',
+            'username'     => 'cruzjuan2',
+            'phone_number' => '09171110002',
+            'role'         => 'viewer',
         ]);
 
         $createRes->assertRedirect(route('users.index'));
         $this->assertDatabaseHas('users', [
-            'username' => 'cruzjuan2',
-            'email' => 'cruz.juan2@bdes.gov',
+            'username'     => 'cruzjuan2',
+            'phone_number' => '+639171110002',
         ]);
     }
 

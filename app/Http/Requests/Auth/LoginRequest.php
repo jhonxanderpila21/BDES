@@ -23,19 +23,6 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Prepare the data for validation.
-     * Supports `username` as the primary login identifier while remaining backward-compatible if `email` is passed.
-     */
-    protected function prepareForValidation(): void
-    {
-        if (! $this->filled('username') && $this->filled('email')) {
-            $this->merge([
-                'username' => $this->input('email'),
-            ]);
-        }
-    }
-
-    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
@@ -70,16 +57,15 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        $identifier = trim((string) $this->input('username'));
-        $password   = (string) $this->input('password');
-        $errorField = $this->has('email') && ! $this->has('username') ? 'email' : 'username';
+        $identifier      = trim((string) $this->input('username'));
+        $normalizedPhone = User::normalizePhilippinePhone($identifier);
+        $password        = (string) $this->input('password');
+        $errorField      = 'username';
 
         $user = User::where('username', $identifier)
             ->orWhere('phone_number', $identifier)
-            ->orWhere(function ($query) use ($identifier) {
-                if (filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
-                    $query->where('email', $identifier);
-                }
+            ->when($normalizedPhone && $normalizedPhone !== $identifier, function ($query) use ($normalizedPhone) {
+                $query->orWhere('phone_number', $normalizedPhone);
             })
             ->first();
 
@@ -129,7 +115,7 @@ class LoginRequest extends FormRequest
         event(new Lockout($this));
 
         $seconds    = RateLimiter::availableIn($this->throttleKey());
-        $errorField = $this->has('email') && ! $this->has('username') ? 'email' : 'username';
+        $errorField = 'username';
 
         throw ValidationException::withMessages([
             $errorField => trans('auth.throttle', [

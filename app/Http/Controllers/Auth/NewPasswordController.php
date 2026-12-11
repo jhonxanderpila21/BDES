@@ -57,7 +57,7 @@ class NewPasswordController extends Controller
         }
 
         $record = DB::table('password_reset_tokens')
-            ->where('email', $user->phone_number)
+            ->where('phone_number', $user->phone_number)
             ->first();
 
         if (! $record || ! Hash::check((string) $request->input('token'), $record->token)) {
@@ -68,7 +68,7 @@ class NewPasswordController extends Controller
 
         $expireMinutes = (int) config('auth.passwords.users.expire', 60);
         if ($record->created_at && Carbon::parse($record->created_at)->addMinutes($expireMinutes)->isPast()) {
-            DB::table('password_reset_tokens')->where('email', $user->phone_number)->delete();
+            DB::table('password_reset_tokens')->where('phone_number', $user->phone_number)->delete();
 
             return back()
                 ->withInput($request->only('phone_number'))
@@ -82,7 +82,7 @@ class NewPasswordController extends Controller
             'remember_token'       => Str::random(60),
         ])->save();
 
-        DB::table('password_reset_tokens')->where('email', $user->phone_number)->delete();
+        DB::table('password_reset_tokens')->where('phone_number', $user->phone_number)->delete();
 
         event(new PasswordReset($user));
 

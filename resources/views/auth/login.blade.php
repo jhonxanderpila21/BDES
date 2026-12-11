@@ -30,11 +30,10 @@
                 {{ $errors->has('password') && !$errors->has('username') ? '' : 'autofocus' }}
                 autocomplete="username"
                 placeholder="Enter your phone number or username"
-                class="w-full px-3.5 py-2.5 bg-white border {{ $errors->has('username') || $errors->has('email') ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500' }} rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 transition-colors"
+                class="w-full px-3.5 py-2.5 bg-white border {{ $errors->has('username') ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500' }} rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 transition-colors"
             />
             <p id="username-client-error" class="mt-1.5 text-xs text-red-600 hidden">Please enter your username.</p>
             <x-input-error id="username-server-error" :messages="$errors->get('username')" class="mt-1.5 text-xs text-red-600" />
-            <x-input-error :messages="$errors->get('email')" class="mt-1.5 text-xs text-red-600" />
         </div>
 
         <!-- Password -->
