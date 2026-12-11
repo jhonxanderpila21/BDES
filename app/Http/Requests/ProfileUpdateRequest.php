@@ -31,7 +31,6 @@ class ProfileUpdateRequest extends FormRequest
         }
 
         $input['name'] = strip_tags(trim($input['name'] ?? ''));
-        $input['username'] = !empty($input['username']) ? strtolower(trim(strip_tags($input['username']))) : null;
 
         $this->merge($input);
     }
@@ -51,13 +50,6 @@ class ProfileUpdateRequest extends FormRequest
             'last_name' => ['nullable', 'string', 'max:50', 'regex:' . $nameRegex],
             'suffix' => ['nullable', 'string', 'max:20'],
             'name' => ['nullable', 'string', 'max:255'],
-            'username' => [
-                'nullable',
-                'string',
-                'max:50',
-                'alpha_dash:ascii',
-                Rule::unique(User::class)->ignore($this->user()->id),
-            ],
         ];
     }
 }

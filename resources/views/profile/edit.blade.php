@@ -120,7 +120,7 @@
                     <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
                         <i class="fas fa-user-pen text-blue-600"></i> Personal Information
                     </h2>
-                    <p class="text-xs text-gray-500 mt-0.5">Update your display name and username.</p>
+                    <p class="text-xs text-gray-500 mt-0.5">Update your display name.</p>
                 </div>
 
                 <form method="POST" action="{{ route('profile.update') }}" class="p-6 space-y-4">
@@ -202,24 +202,6 @@
                                 <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
                             @enderror
                         </div>
-                    </div>
-
-                    <div>
-                        {{-- Username --}}
-                        <label for="username" class="block text-xs font-semibold text-gray-700 uppercase mb-1">
-                            Username
-                        </label>
-                        <input
-                            id="username"
-                            name="username"
-                            type="text"
-                            value="{{ old('username', $user->username) }}"
-                            placeholder="e.g., admin_bdes"
-                            class="w-full px-3.5 py-2 text-sm border @error('username') border-red-300 ring-1 ring-red-300 @else border-gray-300 @enderror rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono"
-                        >
-                        @error('username')
-                            <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
-                        @enderror
                     </div>
 
                 <div class="flex items-center justify-end pt-3 border-t border-gray-100">
