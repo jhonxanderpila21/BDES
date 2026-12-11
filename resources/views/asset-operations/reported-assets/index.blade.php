@@ -137,7 +137,9 @@
                         <th class="px-5 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Reported By</th>
                         <th class="px-5 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Assigned Personnel</th>
                         <th class="px-5 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Status</th>
-                        <th class="px-5 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Confirmation</th>
+                        @if(auth()->user()->isAdmin())
+                            <th class="px-5 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Confirmation</th>
+                        @endif
                         <th class="px-5 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Reported Date & Time</th>
                         @if(!$isReadOnlyStaff)
                             <th class="px-5 py-3 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Actions</th>
@@ -227,20 +229,22 @@
                                 </x-badge>
                             </td>
 
-                            {{-- Confirmation --}}
-                            <td class="px-5 py-4 whitespace-nowrap">
-                                @if($report->isConfirmed())
-                                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200" title="Confirmed by {{ $report->confirmedByUser?->name ?? 'Staff' }} on {{ $report->confirmed_at->format('M d, Y h:i A') }}">
-                                        <i class="fas fa-check-double text-[10px] text-emerald-600"></i>
-                                        Confirmed
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
-                                        <i class="fas fa-clock text-[10px] text-amber-600"></i>
-                                        Awaiting Confirm
-                                    </span>
-                                @endif
-                            </td>
+                            {{-- Confirmation (Admin-only) --}}
+                            @if(auth()->user()->isAdmin())
+                                <td class="px-5 py-4 whitespace-nowrap">
+                                    @if($report->isConfirmed())
+                                        <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200" title="Confirmed by {{ $report->confirmedByUser?->name ?? 'Staff' }} on {{ $report->confirmed_at->format('M d, Y h:i A') }}">
+                                            <i class="fas fa-check-double text-[10px] text-emerald-600"></i>
+                                            Confirmed
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
+                                            <i class="fas fa-clock text-[10px] text-amber-600"></i>
+                                            Awaiting Confirm
+                                        </span>
+                                    @endif
+                                </td>
+                            @endif
 
                             {{-- Reported Date & Time --}}
                             <td class="px-5 py-4 whitespace-nowrap text-xs text-gray-700">
@@ -291,7 +295,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $isReadOnlyStaff ? 8 : 9 }}" class="px-6 py-12 text-center">
+                            <td colspan="{{ 7 + (auth()->user()->isAdmin() ? 1 : 0) + (!$isReadOnlyStaff ? 1 : 0) }}" class="px-6 py-12 text-center">
                                 <x-empty-state icon="fas fa-flag" title="No reported assets found" description="Click File Report above to record equipment defects, damages, or incidents." />
                             </td>
                         </tr>
